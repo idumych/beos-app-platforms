@@ -5,7 +5,7 @@
 #   create IMAGE        a 20 GB disk.img with the image's EFI partition and an empty BFS
 #                       partition, and Renku's RenkuOS-arm64-<date>-build<NNN>.img (zstd -d the
 #                       .img.zst) kept as nightly.img for Installer (haiku-arm64.md: install first)
-#   start [install]     boot headless (UEFI, virt, 4 cores, 3 GB) and wait for the desktop;
+#   start [install]     (QEXTRA= adds QEMU options, e.g. a sound card) boot headless (UEFI, virt, 4 cores, 3 GB) and wait for the desktop;
 #                       "install" boots the image with disk.img attached, to run Installer
 #   shutdown            Deskbar > Shutdown > Power off, wait for "safe to turn off", then stop
 #   stop                pull the plug (leaves BFS's journal dirty: see put)
@@ -56,7 +56,7 @@ start)
 	echo "running" > "$DIR/.state"
 	( cd "$DIR" && setsid qemu-system-aarch64 -M virt -cpu cortex-a72 -smp 4 -m 3072 \
 		-drive if=pflash,format=raw,file=efi.fd,readonly=on -drive if=pflash,format=raw,file=vars.fd \
-		-device ramfb -device qemu-xhci -device usb-kbd -device usb-tablet $EXTRA \
+		-device ramfb -device qemu-xhci -device usb-kbd -device usb-tablet $EXTRA ${QEXTRA:-} \
 		-drive file=disk.img,if=none,format=raw,id=hd0 -device virtio-blk-device,drive=hd0 \
 		-netdev user,id=n0 -device virtio-net-device,netdev=n0 \
 		-display none -monitor unix:monitor.sock,server,nowait \

@@ -53,6 +53,26 @@ no longer use Haiku's master repository or its nightlies. Renku has all three pi
 
       gh release view nightly -R RenkuOS/Source --json assets -q '.assets[].name' | grep arm64
 
+  The latest is build00107 (2026-12-01). RenkuOS/Source#480 was still open on 2026-12-06.
+
+### Building Renku itself for arm64
+
+For an arm64 image of your own (a kernel or driver change, or a device such as the PinePhone),
+build `RenkuOS/Source` the way its CI does (checked Nov 2026; recheck `.github/` first):
+
+1. The arm64 system repository is bootstrap-only, so the ports come from RenkuOSPorts' release:
+   `gh release download arm64-packages -R RenkuOS/RenkuOSPorts -p 'renkuosports-arm64-repo.tar*'`,
+   and extract its packages into `generated.arm64/download` (move old `_bootstrap` packages
+   aside).
+2. Fetch the firmware packages the image includes (their SHA-256 sums are in
+   `build/jam/packages/*Firmwares`).
+3. `.github/scripts/arm64-pins.sh download > build/jam/repositories/HaikuPorts/arm64` (local
+   only; don't commit it).
+4. Configure with `--distro-compatibility default --no-downloads` and the arm64 cross tools,
+   then in `generated.arm64`: `jam -q -j$(nproc) @minimum-raw`, or `@nightly-raw` for the full
+   desktop. `@nightly-raw` needs `SuppressOptionalHaikuImagePackages DevelopmentMin ;` in
+   `generated.arm64/build/UserBuildConfig` (no mkdepend on arm64).
+
 ## Make a test VM
 
 ```sh

@@ -79,6 +79,30 @@ there before cross-building a library yourself.
   libraries (libbe, libtracker, libtranslation, libnetwork, libstdc++.so.6, libroot).
 - With `/tmp` full, gcc fails with "error writing to /tmp/cc….s": export `TMPDIR`.
 
+### Big apps: UXP browsers (Basilisk, PowerNet)
+
+Basilisk 52.9.0-2 (Dec 2026) and PowerNet 0.1.0 were cross-built this way; their notes are in
+`tools/haiku-arm64/README.md` (basilisk-haiku) and `packaging/haiku/arm64/README.md` (PowerNet).
+What carries over to any large autoconf/mach build:
+
+- **Libraries Renku arm64 doesn't package** (NSPR, NSS and libevent for UXP): cross-build them
+  from HaikuPorts' sources and patchsets (plus aarch64 fixes for NSPR's and NSS's Haiku
+  configuration) and ship them **inside the package**, in `apps/<App>/lib`, which the app's
+  runtime path finds. Everything Renku's arm64 ports do have (libffi, fontconfig, freetype,
+  zlib, libiconv, libjpeg_turbo, sqlite…) goes in the sysroot from those ports and in
+  `HPKG_REQUIRES_ARM64`, not in the bundle.
+- **Kit headers with `-isystem`, inside `CC`/`CXX`:** with `-I` they come before the app's own
+  include paths and kit headers with common names (`String.h`, `List.h`…) shadow its headers;
+  outside `CC`, some configure checks don't see them.
+- **`--disable-gold`:** the host's gold linker can't link aarch64.
+- **Python:** UXP's build needs Python 3.12 (not 3.14). A standalone Python (uv's) must be on
+  `PATH` by its real folder, not a symlink elsewhere, or the build's virtualenv can't find its
+  standard library.
+- **Packaging can't run target binaries:** skip the startup-cache precompilation
+  (`make … package MOZ_DISABLE_PRECOMPILED_STARTUPCACHE=1`), and write `BEOS:TYPE`/`BEOS:APP_SIG`
+  with the host `addattr` (no `mimeset` for arm64, as above).
+- `unset CC CXX` after sourcing `env.sh` when the build's own configuration sets them.
+
 ## Test (QEMU; VirtualBox can't run arm64 guests on x86)
 
 Test on Renku's arm64 image (renku.md § arm64), not a Haiku nightly. Download it next to its
@@ -100,14 +124,21 @@ In the booted image:
 2. Installer: from the image's volume onto Test, Begin. Then "Boot sector has been written".
 3. `shutdown`, then `start` (without `install`) boots the installed disk on its own.
 
-**Open issue (build00090, 16 Nov 2026): only the first boot of a fresh image works.** Every
+**Open issue (build00090, 16 Nov 2026; still open on 6 Dec 2026, latest image build00107 of
+1 Dec): only the first boot of a fresh image works.** Every
 later boot of the same image, after QEMU was stopped, hangs on the RENKUOS splash (5 of 5; the
 serial log ends at `register_domain(4, link)`, and `usb_hid` never loads, so Alt+SysRq+D can't
 reach KDL). Reported as RenkuOS/Source#480; the same pattern as build00064 on x86_64 (renku.md
 § When it hangs). Until it's fixed, decompress a fresh copy for every boot: install the app's
 package in that first boot (`put` can't help, since it needs a clean shutdown first), and expect
 the Installer step above to fail, since the installed disk's first boot is the image's second.
-Renku arm64 ignores QEMU's ACPI power-off, so shut down from the Deskbar.
+Renku arm64 ignores QEMU's ACPI power-off, so shut down from the Deskbar. For Basilisk
+52.9.0-2 the package went into `home/config/packages` of the fresh copy before its first boot,
+so that one boot was the test.
+
+**Set the clock first.** The image has no clock driver and starts at 1970-01-01, so HTTPS
+fails (certificates aren't valid yet), and with it anything the app downloads. In Terminal:
+`date -u MMDDhhmmYYYY` before testing network features.
 
 Then for each package:
 
