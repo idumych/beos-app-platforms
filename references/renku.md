@@ -75,9 +75,22 @@ build `RenkuOS/Source` the way its CI does (checked Nov 2026; recheck `.github/`
 
 ## Make a test VM
 
+**Never test in the ISO itself.** A Renku (or respin) anyboot image is a few hundred MB with
+little free space; testing in it runs out of room, tempts you to uninstall packages to make
+space (removing a firmware or font package can take the whole `haiku` system package with
+it), and skews results. **Always put the system on a large disk first (20 GB)**, for every
+test VM, yours or an agent's, and check `df /boot` shows gigabytes free before testing.
+With QEMU, offline: copy the ISO to a 20 GB raw file (`truncate -s 20G`), extend the BFS
+partition to the end of the disk with `sfdisk` (drop a partition after it, the EFI one on
+older images, since QEMU boots with BIOS), and grow the file system with `bfs_shell`'s
+`resizefs <bytes>` on that partition's offsets. Or boot the image with a 20 GB second disk
+and run Installer onto it (DriveSetup: initialize BFS first), as for arm64
+(haiku-arm64.md § Test).
+
+
 ```sh
 sh scripts/make-vm.sh <name> ~/Downloads/RenkuOS-x86_64-<date>-build<NNN>.iso     # VirtualBox
-DIR=~/VMs/<name> sh scripts/qemu-vm.sh create ~/Downloads/RenkuOS-x86_64-….iso   # or QEMU/KVM
+DIR=~/VMs/<name> sh scripts/qemu-vm.sh create ~/Downloads/RenkuOS-x86_64-….iso   # or QEMU/KVM, then grow it (above)
 DIR=~/VMs/<name> sh scripts/qemu-vm.sh start
 ```
 
@@ -92,7 +105,7 @@ The ISO is an *anyboot* hybrid image, so converted to VDI it boots as a writable
 
 - **First screen:** "Welcome!", with **Try it out** at about (778,566). It leads to the desktop, logged in, with the Deskbar top-right.
 - **Terminal:** click the Deskbar logo at (955,12), hover Applications (785,226), move left (640,226), go down to Terminal at about (625,707), then click. Screenshot first; positions shift as the menu changes.
-- **Free space:** about 300 MB on the boot disk. Packages stay compressed, so `pkgman install gcc make` fits. `haiku_devel` was already installed on the Haiku beta6 image; Renku nightlies lack it (§ Build an hpkg).
+- **Free space:** only a few hundred MB on the image's own partition, so grow the disk first (above). `haiku_devel` was already installed on the Haiku beta6 image; Renku nightlies lack it (§ Build an hpkg).
 - **Clock:** the VM clock runs in local time while the host assumes UTC, so tar and make warn "time stamp in the future". Fix with `find . -exec touch {} +`, or rely on `make clean`.
 - **Screen blanker:** if a screenshot is black, move the mouse (`m:move,…`) and take it again.
 
