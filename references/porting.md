@@ -1,4 +1,4 @@
-# Porting an app to the native Haiku API (from Qt, GTK, SDL, …)
+# Porting an app to the native BeAPI (from Qt, GTK, SDL, …)
 
 How to turn an app that runs on Haiku through another toolkit (or not at all)
 into a BeOS-style app. Worked example: EasyPaint, a Qt 5 paint program ported

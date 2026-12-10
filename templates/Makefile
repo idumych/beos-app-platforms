@@ -4,7 +4,7 @@
 # LIBS, and the test target; keep the platform branches as they are.
 #
 #   make          -> ./@APP_NAME@
-#   make test     -> host-side unit tests (any OS, no Haiku API needed)
+#   make test     -> host-side unit tests (any OS, no BeAPI needed)
 #   make install  -> copies the app to your apps folder
 #
 # Contract the packaging scripts rely on:
@@ -28,7 +28,7 @@ VOS_ARCH := $(if $(filter aarch64,$(shell uname -m)),arm64,$(shell uname -m))
 # All .cpp files, with their directories. Header dirs go in INCLUDES.
 SRCS     := src/App.cpp src/MainWindow.cpp
 INCLUDES := src
-# Libraries beyond the Haiku API (same on every platform), e.g. -lsqlite3 -lcrypto.
+# Libraries beyond the BeAPI (same on every platform), e.g. -lsqlite3 -lcrypto.
 # An app that uses B_TRANSLATE needs -llocalestub (Haiku and Hokku both ship it).
 APP_LIBS :=
 # Files the .rdef imports (icons, PNG resources), so changing one rebuilds
@@ -79,7 +79,7 @@ else
                    $(addprefix -I,$(VOS_INCLUDES))
     LIBS        := -lbe -lroot -ltracker -ltranslation $(APP_LIBS)
   else ifneq ($(wildcard $(COSMOE_ROOT)/include/os/app/Application.h),)
-    # Plain Linux with Cosmoe (the Haiku API as a library on X11/Wayland)
+    # Plain Linux with Cosmoe (the BeAPI as a library on X11/Wayland)
     PLATFORM    := Cosmoe
     # Haiku's compiler also searches os/add-ons/graphics (Accelerant.h)
     COSMOE_DIRS := config os os/add-ons/graphics os/app os/game os/interface \

@@ -71,7 +71,7 @@ Then read the rest:
 
 - `README*`, the `.rdef` (signature, version), the Makefile, the existing
   tests and `packaging/`.
-- List the libraries it links beyond the Haiku API (`grep -h '#include <'
+- List the libraries it links beyond the BeAPI (`grep -h '#include <'
   src -r | sort -u`, and LIBS in the Makefile): each one goes in
   `APP_LIBS`, `HPKG_REQUIRES_EXTRA`, `DEB_DEPENDS_EXTRA`, `APPIMAGE_MUST_BUNDLE` and
   `APPIMAGE_APT_EXTRA`.
@@ -82,7 +82,7 @@ Then read the rest:
   (`grep -rn 'BTranslationUtils\|BTranslatorRoster' src`): they go in
   `APPIMAGE_TRANSLATORS`. None = `""`; PNG alone covers app artwork.
 - Find platform `#ifdef`s (`__HAIKU__`, `*_COSMOE`) and look up
-  cosmoe-linux.md § Porting traps for every Haiku API the app uses that's listed there.
+  cosmoe-linux.md § Porting traps for every BeAPI call the app uses that's listed there.
 - If packaging already exists, compare it to the templates and say what
   differs. Keep anything that's app-specific and correct (extra files,
   MIME types), and move those values into `haiku-app.env`.

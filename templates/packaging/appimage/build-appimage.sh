@@ -1,6 +1,6 @@
 #!/bin/sh
 # build-appimage.sh — the app for any x86_64 or aarch64 Linux desktop, as an AppImage,
-# using Hokku (https://github.com/idumych/hokku, a fork of Cosmoe), the Haiku API as a
+# using Hokku (https://github.com/idumych/hokku, a fork of Cosmoe), the BeAPI as a
 # library on X11 and Wayland. Generic beos-app-platforms template: app-specific values
 # come from haiku-app.env.
 #

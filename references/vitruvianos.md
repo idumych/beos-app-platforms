@@ -1,6 +1,6 @@
 # VitruvianOS (V\OS)
 
-VitruvianOS (V\OS) is a BeOS-like OS based on Linux: it runs the Haiku API on a Linux kernel, with a Debian trixie userland. Apps ship as `.deb` packages installing to `/system/apps`.
+VitruvianOS (V\OS) is a BeOS-like OS based on Linux: it runs the BeAPI on a Linux kernel, with a Debian trixie userland. Apps ship as `.deb` packages installing to `/system/apps`.
 
 ## Compile and link
 
@@ -77,7 +77,7 @@ its header in `headers/private/interface`, and the link-time SDK (`make-sdk.sh`)
 - **Strip at link time** (`LDFLAGS=-s`). `xres` appends the resources, so a later strip would remove them.
 - **dpkg drops extended attributes,** and V\OS keeps BEOS attributes as `user.beos.*` xattrs. Ship them in a tarball (`/usr/share/<pkg>/apps_attrs.tar`) and restore them in `postinst` with `getfattr`/`setfattr`; that's how V\OS's own package does it. Add `BEOS:TYPE` = `application/x-vnd.Be-elfexecutable`, stored as `MIMS` + the NUL-terminated string.
 - **Layout:** `/system/apps/<App>`, a Deskbar link at `/system/data/deskbar/menu/Applications/<App>`, and `/usr/bin/<cmd>` as a link.
-- **Pin the OS version:** `Depends: vos (>= 0.6.2), vos (<< 0.7~)`. The Haiku API is C++, so class layouts may change between releases.
+- **Pin the OS version:** `Depends: vos (>= 0.6.2), vos (<< 0.7~)`. The BeAPI is C++, so class layouts may change between releases.
 - **Check glibc** against trixie: `objdump -T <bin> | grep -oE 'GLIBC[XX]*_[0-9.]+' | sort -Vu`. GLIBC ≤ 2.41 is fine.
 - **Tools:** `dpkg-deb` comes from the `dpkg` package (Arch: `pacman -S dpkg`). Build with `dpkg-deb --root-owner-group -Zxz --build`.
 - **Verify the result:**

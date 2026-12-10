@@ -1,5 +1,5 @@
 #!/bin/sh
-# haiku-typecheck.sh — type-checks the app's Haiku-API sources against
+# haiku-typecheck.sh — type-checks the app's BeAPI sources against
 # Haiku's real system headers on a Linux host (g++ -fsyntax-only). Catches
 # wrong API names, signatures and types in seconds, before a VM build; it
 # does not link or run anything. Files and include dirs come from
