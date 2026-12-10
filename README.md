@@ -1,5 +1,7 @@
 # beos-app-platforms
 
+![beos-app-platforms: BeOS-style apps, everywhere. Screenshots of Power Theme on Renku OS, Powergram on Haiku, Gobe Productive on Linux, Folio on VitruvianOS and PowerNet on Renku arm64](docs/hero.png)
+
 A [Claude Code](https://claude.com/claude-code) skill (also usable from opencode) for **BeOS-style apps**: C++ written against the BeAPI (BApplication, BWindow, BView, and the storage, interface and media kits). It covers the whole life of such an app:
 
 - porting it to the native BeAPI, from another toolkit or from a decompiled BeOS binary;
