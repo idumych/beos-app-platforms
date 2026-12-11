@@ -266,3 +266,5 @@ fails partway, don't delete or recreate anything: report the state and ask.
 - On the slower arm64 runner, a window mapped while Openbox was still starting stayed unmapped.
   Start the app only once the WM answers EWMH queries (`xdotool get_desktop`); `x11-smoke.sh`
   does, and do the same when you start Xvfb + Openbox by hand.
+
+- **The About box says "-development"** when the rdef's `app_version` has `variety = B_APPV_DEVELOPMENT` (the template's default), on Haiku as on V\OS. Set `B_APPV_FINAL` before building the release packages, and look at About in the test.

@@ -188,3 +188,11 @@ V\OS specifics (Ctrl+key = `k:1d,<code>,<code|80>,9d`):
 - **Over SSH an app has no session environment**, so it can't reach the sound server
   (PipeWire refuses it). For tests, start it with the desktop's environment:
   `env $(tr '\0' '\n' < /proc/$(pgrep -f Deskbar | head -1)/environ | grep -E '^(XDG_|WAYLAND|DBUS)')`.
+
+## Traps seen in 0.6.3 (PowerSnip, PowerPage)
+
+- **A BMessage over 40 KB sent to another team crashes the receiver** (VitruvianOS/Vitruvian#344). Big messages go by area; in the receiving team `get_area_info()` reports a NULL address, and `BMessage::Unflatten()` then `free()`s non-heap pointers. When the receiver is the registrar (every clipboard commit), the registrar dies, and after janus's restarts the session can't launch apps until a reboot. Until it's fixed, keep anything sent to another app (clipboard data especially) under 40 KB on V\OS and offer "Save as…" instead (PowerSnip caps the clipboard at 38 KB behind `APP_VOS`).
+- **Alt+PrtScr never reaches userspace**: Linux's magic SysRq handler takes it (check on `/dev/input`). Use another combination on V\OS (PowerSnip: Super+PrtScr) and label menus accordingly.
+- **input_server filter add-ons** exist and load as soon as the file appears, but only if it's **created in place**: dpkg writes files under a temporary name and renames them, so a packaged filter isn't loaded. Have the postinst rewrite the filter in place. Restarting input_server on V\OS strands the pointer, so don't offer a "restart input_server" button there.
+- `BScreen::GetBitmap()` and the private window-info calls (`get_window_order`, `get_window_info`, `do_window_action`) work and are exported by libbe; their private headers (`WindowInfo.h`) aren't in the link-time SDK, so copy them into the app (`src/vos/`) like `AboutWindow.h`.
+- **`setxattr` fails with ENOSPC** in `build-deb.sh` when every resource (e.g. a big toolbar-icon rdef) is written as xattrs on the attribute placeholder: they don't fit in one ext4 inode. Put only the app's own rdef (signature, file types, icon) on the placeholder; the binary keeps all its resources.

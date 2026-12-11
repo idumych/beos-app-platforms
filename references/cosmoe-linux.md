@@ -162,3 +162,7 @@ Hokku's desktop apps in a test session:
 - **Only one Deskbar runs at a time, across displays too.** Stop the user's Deskbar before starting one in a nested session, and start it again afterwards.
 - **Stop test processes by saved PID**, not `pkill -f PATTERN`: in zsh the pattern matches the shell's own command line and kills it (exit 144).
 - **Menus in a nested session**: if submenus don't respond to hover there, confirm in the user's real session before calling it a Hokku bug.
+
+## Static libraries that bundle font libraries
+
+A static library that carries its own HarfBuzz or FreeType (MuPDF's `libmupdf-third` when built with its bundled third-party code) crashes a Hokku app at startup: Pango's `hb_blob_create_from_file` binds to the bundled copy and dies in its allocator. Build such libraries against the system's freetype/harfbuzz/libjpeg/openjpeg/zlib, and link every static library with `-Wl,--exclude-libs,libX.a:…` so none of its symbols reach the dynamic symbol table. Ubuntu 24.04's static `libmupdf.a` takes those from the system, but `pkg-config --static --libs mupdf` then needs their `-dev` packages (mujs, gumbo, openjp2, jbig2dec, jpeg, freetype) in CI.
