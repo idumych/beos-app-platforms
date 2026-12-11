@@ -70,8 +70,12 @@ report "not found" for your runs.
    and tooltips out of the way (porting.md §7: closing stray windows and crash
    dialogs, moving a PS/2 pointer away, cropping a Haiku window by its
    frame). Save as `docs/screenshots/<platform>-<what>.png` and show them in
-   `README.md` under `## Screenshots`, one-line caption each. Commit **before** the final build:
-   the gate only accepts artifacts and evidence from HEAD, and wants 3+ screenshots.
+   `README.md` under `## Screenshots`, one-line caption each. Bring the rest of the README to
+   the standard in readme.md: the download box names this version and its packages, Status and
+   Platforms say what this release's tests will show, the banner (`docs/hero.png`, redrawn from
+   `docs/hero/hero.json` with `scripts/make-banner.py`) shows this version. Commit **before** the
+   final build: the gate only accepts artifacts and evidence from HEAD, and wants 3+ screenshots
+   (it also warns about a README without the banner or the version).
 6. **Final build** of every package from that HEAD into `dist/V/`; `check-artifact.sh` on each.
    Any fix means commit, push, and rebuild **all of them**.
 7. **Test** each artifact on its platform (release-test.md), producing `dist/V/evidence/`. A
@@ -80,7 +84,9 @@ report "not found" for your runs.
    `cd $D && sha256sum <x86_64.hpkg> <arm64.hpkg> <amd64.deb> <arm64.deb> <x86_64.AppImage> <aarch64.AppImage> > SHA256SUMS`.
 9. **Gate:** `$P/release-gate.sh`. Fix what it names. When it prints `GATE PASSED`, **stop**:
    report its output and wait for the human.
-10. **Publish** (only after the human says so; § Publish), then re-test from the release URLs.
+10. **Publish** (only after the human says so; § Publish), then re-test from the release URLs,
+    and check the README's download box opens the new release (fix and push the README if
+    anything changed, e.g. a platform dropped at the last minute).
 
 ## Build the .hpkg (inside haiku-b6-test)
 
@@ -260,6 +266,11 @@ fails partway, don't delete or recreate anything: report the state and ask.
   nobody noticed for a release. After the tag's CI runs finish, list the release's assets
   (`gh release view vV --json assets -q '.assets[].name'`), compare with what was tested,
   and remove workflows for platforms no longer shipped.
+- **A bug found while testing the artifacts: stop and ask.** Describe it and what a rebuild
+  costs, and let the user choose between fixing it now (commit, rebuild everything, retest) and
+  shipping it as a known issue. In Awase 0.4.0 a wrong message was found in testing, shipped
+  anyway because a rebuild meant hours of retesting, and only mentioned in the gate summary;
+  the user was angry. Never decide on your own to fix it after the release.
 - **Code changes during a release need the human's go-ahead.** A fix slipped in after the
   artifacts were tested ("the save bug, quickly") was broken, invalidated the evidence, and
   angered the user mid-release. Note the bug, ship what was tested or ask.
@@ -268,3 +279,18 @@ fails partway, don't delete or recreate anything: report the state and ask.
   does, and do the same when you start Xvfb + Openbox by hand.
 
 - **The About box says "-development"** when the rdef's `app_version` has `variety = B_APPV_DEVELOPMENT` (the template's default), on Haiku as on V\OS. Set `B_APPV_FINAL` before building the release packages, and look at About in the test.
+- **Workflows that attach files on a `v*` tag race the publish.** `deb.yml` builds and attaches
+  its own `.deb`s on a tag when none are attached yet, so push the tag only right before
+  `gh release create` with the tested files (or make that workflow manual-only, as Gobe
+  Productive did), then compare the release's assets with `SHA256SUMS` as § Publish says. For a
+  platform the user left out of this release, cancel the tag's run for it (PowerMix 0.3.2
+  cancelled its AppImage run), and record the user's go-ahead when the gate fails only on the
+  omitted packages.
+- **A new GitHub repo didn't offer a `workflow_dispatch`-only workflow** until a later push
+  touched the file (PowerMix). If `gh workflow run` says it can't find it, push a commit that
+  changes the workflow.
+- **Staging part of a file with zero-context hunks misplaced lines.** `git diff -U0` hunks
+  applied with `git apply --cached --unidiff-zero` landed two lines in a destructor instead of
+  the constructor (Powergram 0.2.13; the beta6 release test caught it). Stage hunks with
+  context (the default `-U3`), read `git diff --cached -U5` before committing, and build the
+  staged tree on its own.

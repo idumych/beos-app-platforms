@@ -113,21 +113,33 @@ copy of the image: boot the image as installer media with an empty 20 GB raw dis
 and run V\OS's installer. If a release has no installer, ask the user before testing any other
 way.
 
-Not yet run with QEMU (the first release that does records the working commands here):
+Working setup (Nov–Dec 2026: Hedgewars, PowerTorrent, Gobe Productive, PowerSnip). amd64 runs
+through `qemu-vm.sh` with UEFI firmware added:
 
-    # amd64: KVM, OVMF, SSH forwarded to the host
-    qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 4096 -machine q35 \
+    truncate -s 20G $DIR/disk.img                      # the empty disk to install onto
+    cp /usr/share/edk2/x64/OVMF_VARS.4m.fd $DIR/vars.fd
+    setsid nohup env DIR=$DIR SSH_PORT=<port> AUDIO=none QEXTRA="-machine q35 \
       -drive if=pflash,format=raw,readonly=on,file=/usr/share/edk2/x64/OVMF_CODE.4m.fd \
-      -drive if=pflash,format=raw,file=OVMF_VARS.fd \
-      -drive file=disk.img,format=raw,if=virtio -device virtio-vga -device qemu-xhci -device usb-tablet \
-      -netdev user,id=n0,hostfwd=tcp:127.0.0.1:<port>-:22 -device virtio-net,netdev=n0 \
-      -display none -monitor unix:monitor.sock,server,nowait -qmp unix:qmp.sock,server,nowait
-    # arm64: the same with qemu-system-aarch64 -M virt -cpu cortex-a72 (no KVM), edk2's
-    # aarch64 firmware (as haiku-arm64-vm.sh uses) and -device ramfb or virtio-gpu
+      -drive if=pflash,format=raw,file=$DIR/vars.fd \
+      -drive file=vos-0.6.3-amd64-uefi-….raw,format=raw,if=virtio,snapshot=on" sh scripts/qemu-vm.sh start > $DIR/start.out 2>&1 < /dev/null &
 
-Add `-drive file=<image>.raw,format=raw,if=virtio,snapshot=on` to boot the installer. Start the
-VM detached (`setsid nohup … &`), drive it through the monitor and QMP the way `qemu-vm.sh` and
-`qmp-input.py` do (screenshots, `sendkey`, absolute pointer), and judge boots by screenshots.
+Run V\OS's installer onto the 20 GB disk, then drop the image's `-drive` and boot the
+installed disk (the Gobe Productive and PowerPaint VMs were made so; the Hedgewars VMs ran the
+release image itself, grown to 12 GB, which is the live session the rule above rules out). arm64 is the same idea with `qemu-system-aarch64 -M virt -cpu
+cortex-a72`, edk2's aarch64 firmware and `-device virtio-gpu` or `ramfb`, emulated (no KVM:
+see SKILL.md on emulated arm64); keep a small `start.sh` beside its disk. Drive both through
+the monitor and QMP the way `qemu-vm.sh` and `qmp-input.py` do, and judge boots by screenshots.
+
+- **Every boot shows the live "Welcome" window**: click **Try It Now** (about (902,582) at
+  1280×800) before launching anything, or the launch check fails. An installed system can log in
+  by itself through `/etc/vos/autologin`.
+- **0.6.3's sshd reads `~/config/settings/ssh/authorized_keys`**, not `~/.ssh` (§ SSH).
+- **GUI apps started over SSH** have no session (no app_server connection, no sound server) and
+  die with the session: start them from the desktop's Terminal, or over SSH with the desktop's
+  environment (§ Traps seen in 0.6.2) and stdin/stdout redirected
+  (`nohup App > /tmp/app.log 2>&1 < /dev/null &`), or the SSH session hangs.
+- **Fonts a package installs** are seen by V\OS's app_server only in a new session: reboot
+  before testing documents that use them.
 
 The desktop (coordinates measured at 1280×800 in 0.6.2; check them with `ocr-find.sh`):
 
@@ -142,11 +154,14 @@ The desktop (coordinates measured at 1280×800 in 0.6.2; check them with `ocr-fi
 
 Open a Terminal on the desktop (above), then type each line and press Enter:
 
-    mkdir -p ~/.ssh && chmod 700 ~/.ssh
-    echo '<your public key line>' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys
+    mkdir -p ~/config/settings/ssh
+    echo '<your public key line>' >> ~/config/settings/ssh/authorized_keys
     sudo systemctl enable --now ssh || sudo service ssh start || sudo /usr/sbin/sshd
 
-The keymap is US-International, so check what you typed with `ocr-find.sh shot.png --text`
+That's where 0.6.3's sshd looks (0.6.2 used `~/.ssh/authorized_keys`). Typing through
+`qemu-vm.sh type` can't send `~ $ +` (US-International dead keys): type paths relative to
+`cd`, or serve a script over `http://10.0.2.2` and type `curl … | sh`. The keymap is
+US-International, so check what you typed with `ocr-find.sh shot.png --text`
 before pressing Enter. The port forward is QEMU's `hostfwd` above; give each VM its own port.
 The emulated arm64 VM can use SSH the same way, just slowly.
 
@@ -196,3 +211,11 @@ V\OS specifics (Ctrl+key = `k:1d,<code>,<code|80>,9d`):
 - **input_server filter add-ons** exist and load as soon as the file appears, but only if it's **created in place**: dpkg writes files under a temporary name and renames them, so a packaged filter isn't loaded. Have the postinst rewrite the filter in place. Restarting input_server on V\OS strands the pointer, so don't offer a "restart input_server" button there.
 - `BScreen::GetBitmap()` and the private window-info calls (`get_window_order`, `get_window_info`, `do_window_action`) work and are exported by libbe; their private headers (`WindowInfo.h`) aren't in the link-time SDK, so copy them into the app (`src/vos/`) like `AboutWindow.h`.
 - **`setxattr` fails with ENOSPC** in `build-deb.sh` when every resource (e.g. a big toolbar-icon rdef) is written as xattrs on the attribute placeholder: they don't fit in one ext4 inode. Put only the app's own rdef (signature, file types, icon) on the placeholder; the binary keeps all its resources.
+- **Clicking the menu bar and then pressing Ctrl+Q deadlocks the quit** (BWindow's destructor
+  waits for menu tracking; PowerTorrent). In tests, activate a window by clicking its status bar
+  or content, not its menu bar.
+- **0.6.2's `BSoundPlayer` never calls its buffer callback** (silence); 0.6.3 works. Test sound
+  on 0.6.3 (Hedgewars).
+- **Power Theme's add-ons on V\OS** are built against app_server headers fetched from
+  VitruvianOS/Vitruvian at the installed `vos` package's commit, as on Renku (theming.md), and
+  V\OS has no per-user login items, so anything Power Theme schedules at login lasts one session.

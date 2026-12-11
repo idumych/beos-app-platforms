@@ -116,12 +116,22 @@ then set up SSH (renku.md § SSH) and `pkgman install -y gcc make haiku_devel`. 
 `IdentitiesOnly yes`, `StrictHostKeyChecking accept-new`,
 `UserKnownHostsFile ~/.ssh/known_hosts_testvms`.
 
+**Use VMs that are yours.** Several sessions release apps at once, and the names in this
+file (`haiku-b6-test`, `vos-test`) and the scripts' defaults may be another session's VM:
+`check-artifact.sh hpkg FILE <your-vm>` (its default host is `haiku-b6-test`), `DIR=` on every
+`qemu-vm.sh` and `haiku-arm64-vm.sh` call (the arm64 script otherwise boots `~/VMs/haiku-arm64`),
+and your own `SSH_PORT`. A reflink copy of a powered-off VM (`cp --reflink`) is a quick way to
+get one, when the user agrees. Under Xvfb, start your own display and its Openbox (wait for
+`xdotool get_desktop`): another session's Openbox on a different display makes a
+`pgrep -x openbox` check skip starting yours.
+
 **No test VM for a platform on this machine?** Ask before using any other VM, even for one
 release, and note it as a `DECISION`. **Only drive the test VMs.** Never start, stop, modify or
 delete any other VM; the one thing you may do with another is copy *from* its disk while it's
 off.
 
-**Start them detached** (`setsid nohup … &`): a QEMU started from a background task dies when
+Start them with `AUDIO=none` unless a check needs the guest's sound (the WAV capture grows
+without limit). **Start them detached** (`setsid nohup … &`): a QEMU started from a background task dies when
 that task is stopped, leaving the disk dirty. Judge a boot by screenshots (OCR for "Tracker" or
 "Deskbar"), not by a line in the serial log, and watch long waits with a monitor that reports
 stalls. A black screenshot is usually the screen blanker: move the pointer first.
@@ -161,7 +171,10 @@ and the test plan.
 
 Run the same plan on the Renku arm64 nightly (haiku-arm64.md § Test): install, attrs, launch,
 the feature checks (or `CHECK <name> N/A <why>` for one that can't run there), quit, the app's
-log. Evidence: `$E/haiku-arm64.txt`.
+log. Evidence: `$E/haiku-arm64.txt`. An arm64 package whose libraries are linked in statically
+(`HPKG_REQUIRES_ARM64=""`) can still fail `check-artifact.sh`'s `requires` check for them
+(PowerTorrent: `lib:libtorrent_rasterbar`, `libssl`, `libcrypto`): leave it failing, say why in
+the report, don't edit the check.
 
 ## VitruvianOS (`vos-test`, amd64)
 

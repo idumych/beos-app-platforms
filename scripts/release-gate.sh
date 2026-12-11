@@ -58,6 +58,11 @@ done
 NSHOTS=$(echo $PLATFORMS | wc -w)
 [ $shots -ge $NSHOTS ] && ok "readme screenshots ($shots)" \
 	|| bad "readme screenshots" "README.md shows $shots committed docs/screenshots/ images; need one per platform ($NSHOTS+)"
+# README standard (references/readme.md): warnings only, never counted as failures
+grep -q '](docs/hero\.png)' README.md 2>/dev/null && [ -s docs/hero.png ] \
+	|| echo "WARN readme banner: README.md doesn't show docs/hero.png (references/readme.md § The banner)"
+grep -qF "$V" README.md 2>/dev/null \
+	|| echo "WARN readme version: README.md doesn't mention $V (update its download box, references/readme.md)"
 
 for p in $PLATFORMS; do
 	a=$(art $p); f=$E/$p.txt

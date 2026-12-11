@@ -1,0 +1,66 @@
+{
+  "_comment": "The banner of this skill's own README (docs/hero.png). Card paths are relative to this file and assume clones of the apps' repos next to the skill folder; for an app, keep its config at docs/hero/hero.json with paths like ../screenshots/x.png.",
+  "name": "beos-app-platforms",
+  "title": [
+    "BeOS-style apps,",
+    "everywhere."
+  ],
+  "subtitle": [
+    "A Claude Code skill to port, build, test,",
+    "theme and release BeAPI apps."
+  ],
+  "chips": [
+    [
+      "Haiku",
+      ".hpkg"
+    ],
+    [
+      "Renku OS",
+      "x86_64 · arm64"
+    ],
+    [
+      "VitruvianOS",
+      ".deb"
+    ],
+    [
+      "Linux · Hokku",
+      "AppImage"
+    ]
+  ],
+  "footer": "QEMU/KVM tested  ·  one source tree  ·  human sign-off",
+  "style": "beos",
+  "cards": [
+    {
+      "path": "../../power-theme/docs/screenshots/themes-window.png",
+      "caption": "Power Theme · Renku OS"
+    },
+    {
+      "path": "../../Powergram/docs/screenshots/haiku-group.png",
+      "caption": "Powergram · Haiku"
+    },
+    {
+      "path": "../../gobe-productive/docs/screenshots/linux-edit-styles.png",
+      "caption": "Gobe Productive · Linux"
+    },
+    {
+      "path": "../../folio/screenshots/vitruvianos-todos.png",
+      "caption": "Folio · VitruvianOS",
+      "crop": [
+        0,
+        0,
+        1210,
+        800
+      ]
+    },
+    {
+      "path": "../../powernet/docs/screenshots/renku-arm64.png",
+      "caption": "PowerNet · Renku arm64",
+      "crop": [
+        30,
+        60,
+        560,
+        470
+      ]
+    }
+  ]
+}

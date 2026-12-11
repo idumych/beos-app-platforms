@@ -21,8 +21,13 @@ Hokku/Cosmoe has no app_server decorators or control-look add-ons: a look is Ren
 - It is a **private-ABI add-on loaded into app_server**: compiled against app_server's private
   headers and linked against the `app_server` binary itself
   (`$(CXX) -shared … -lbe /boot/system/servers/app_server`). A crash in it takes the desktop
-  down. Recovery: hold Space at boot, *Select safe mode options*, *Disable user add-ons*. Put
-  that in every install script and README.
+  down. **Safe mode's *Disable user add-ons* does not skip the decorator**: DecorManager loads
+  the path in `decorator_settings` directly (Power Theme 1.0, Nov 2026: a user's app_server
+  crashed at every boot in a stale decorator, and safe mode didn't help). So every add-on carries
+  a guard (Power Theme's `AddOnGuard.cpp`) that refuses to run on another system build than the
+  one it was built for, and a login job (`PowerTheme --after-update`) rebuilds the add-ons after a
+  system update and says when one fell back to the default. The way back without a guard: boot
+  another system, or remove the add-on file / `decorator_settings` from it.
 - Include app_server's directories with **`-iquote`, not `-I`**: its `Window.h`, `View.h` etc.
   otherwise shadow the public kit headers for system includes.
 - Derive from **`Decorator`, not `TabDecorator`**, if the tab geometry is your own (a title bar
@@ -149,6 +154,28 @@ above):
 - Look for the control look in the user non-packaged, user and system add-on directories.
 - Running apps keep the old control look and fonts until restarted; say so after `apply`.
 
+## Built once: decorator styles and forwarding control looks (Renku)
+
+Renku merged a stable decorator interface in Dec 2026 (RenkuOS/Source #357–#360: the public
+`headers/os/add-ons/decorator/DecorStyle.h`, a canvas and an engine in app_server) and
+`create_default_control_look(BControlLook* outer)` in libbe (#361); the proposal is #379. A
+**style** exports `instantiate_decor_style` and draws through the canvas instead of linking
+app_server's private classes; a control look that forwards to `create_default_control_look()`
+instead of subclassing `HaikuControlLook` keeps working when libbe's private layout changes. So
+on a Renku build that has them, add-ons are built once and shipped prebuilt; Haiku R1/beta6 and
+older Renku builds still need the build-on-the-target way below.
+
+- **Detect each part separately, at run time** (Power Theme 1.2, `prebuilt_addons_supported()`):
+  styles when the running app_server binary (found through its team's images, so a test
+  app_server counts) contains `instantiate_decor_style`; prebuilt looks when libbe exports
+  `create_default_control_look`. Otherwise fall back to building on the target (below), and say why in the UI.
+- An existing decorator's source can be built as a style through a shim (Power Theme's
+  `src/styles/shim`, with Haiku's `TabDecorator` compiled in). Link styles and looks with
+  `-Wl,--no-undefined -Bsymbolic`: a style missing the shim's `TabDecorator` crashed app_server
+  when the theme was applied.
+- A prebuilt look on a libbe without the factory is refused (missing symbol) and the default look
+  shows, so it fails safe; a source-built look against a changed libbe crashes instead.
+
 ## Building one look for many system builds
 
 - The decorator and control look interfaces are **identical from Haiku R1/beta6 to current
@@ -221,6 +248,17 @@ sysroot copied from one running Renku VM (`tools/sync-sysroot.sh <ssh-host>` in 
 - A single-window app keeps its old binary running: after installing a new build, kill the
   running instance, or a new launch only activates the old window. Never `scp` over a running
   app's binary (it crashes); copy to `.new` and `mv`.
+- **Check every anomaly in a user's screenshot**, not just the one they named: a photo of the
+  tab at a large font showed a dark notch *and* a white step; fixing only the notch and calling
+  the step intended needed a second round (RenkuOS/Source#1139). Test tab changes with a slid tab
+  (Shift-drag) and at a large bold font (borders scale with it: `5 * size / 12`).
+- **Theme every control** before showing a look: tabs, pop-ups, text fields, scroll bars and
+  sliders left in Haiku's default gradients were rejected, even where the source kit has no art
+  for them (draw them in the look's style). Put the original's screenshot and yours side by side
+  at the same scale first; a screenshot of the original *in use* beats its kit's widget art.
+- **Icon themes:** use only art made at the size it's shown. Icons that exist only at 128 px and
+  are scaled down to 16/32 look fuzzy (the BeOS R5 set); use the set's own small sizes, or leave
+  that type to the fallback theme.
 - Matching reference art: upscale low-resolution mockups (`waifu2x-ncnn-vulkan`) to read
   detail, but measure sizes on the originals. Crop the same region of the VM screenshot at the
   same scale and compare side by side after every change.

@@ -20,6 +20,8 @@ At the end the repo has:
     tools/vos-sdk/{make-sdk.sh,vos-0.6.2-linkonly.patch}         unchanged (deb.yml uses them)
     release/test-plan.md               how to exercise THIS app (below)
     .gitignore                         + the build outputs (below)
+    README.md                          from templates/README.md (§ 6, references/readme.md)
+    docs/hero/hero.json, docs/hero.png the README banner (scripts/make-banner.py)
 
 "Unchanged" means copy the template as is. Everything app-specific goes in
 `haiku-app.env`. If a template can't handle the app, write down what is
@@ -206,7 +208,32 @@ give it a log line for every request it receives.
 Prove the fixture works before using it in a test: start it, poke it from
 the host (`nc`, `curl`, a small Python client), and show the log line.
 
-## 6. Finish
+## 6. README and banner
+
+Every published app has the README shape in references/readme.md (PowerSnip's is the
+model). An app with a README already keeps its content but gets the missing sections.
+
+    [ -f README.md ] || cp $T/README.md README.md
+    mkdir -p docs/hero docs/screenshots
+
+Fill in what is known now: the pitch, Where it comes from, Features that exist,
+Status and Platforms as they really stand, Building, Licence. The download box says
+nothing is released yet until the first release. Draw the banner once real
+screenshots exist (at the latest in release.md phase 5):
+`python3 $S/scripts/make-banner.py docs/hero/hero.json docs/hero.png`, after
+writing `docs/hero/hero.json` from `$S/examples/beos-app-platforms.json` or an
+app's own (`S=$HOME/.claude/skills/beos-app-platforms`).
+
+**Check the name** before the repo or package is created: search it with a
+trademark or product meaning in mind (PowerShot is a Canon camera, Power PDF a
+Kofax product, so those apps became PowerSnip and PowerPage), and for unfortunate
+meanings in other languages (Ageku became Envoi). The user's apps use a Power*
+name. A port of another project's app carries that project's branding only where
+its author allowed it, and then under the name and for the platform they allowed
+(Basilisk's permission was for Haiku, so the port is a Haiku port; a browser built
+from Pale Moon's source must not use that name at all).
+
+## 7. Finish
 
     git add <each file by name>
     git commit -m "Set up the release pipeline" -m "<your harness's attribution line>"

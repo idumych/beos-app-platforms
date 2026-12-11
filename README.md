@@ -8,7 +8,8 @@ A [Claude Code](https://claude.com/claude-code) skill (also usable from opencode
 - building one source tree for Haiku, Renku OS, VitruvianOS and Linux;
 - testing every package on the system it's for;
 - theming the system itself;
-- releasing, with a human sign-off before anything is published.
+- releasing, with a human sign-off before anything is published;
+- a README of the same shape for every app, with a banner like the one above.
 
 It's written as instructions an agent follows, with scripts and templates beside them, so a model (a local one included) can do this work largely unsupervised, and stop where it should.
 
@@ -78,6 +79,12 @@ Each of these cost real time once, and is now a paragraph, a check or a script.
   - pop-up menu stacking;
   - Deskbar items shown in the desktop's tray;
   - underline faces.
+- **Clean-room ports** (Greenshot → PowerSnip, PDF-XChange Editor → PowerPage): written from behaviour, docs and screenshots only, "not affiliated", and the binary takes the strongest licence it links (PowerPage: MIT sources, AGPL binary because of MuPDF). Names are checked first: PowerShot and PowerPDF were already products.
+- **System bugs apps had to work around:**
+  - Renku's compositing app_server put the pointer into `BScreen::GetBitmap()` screenshots, and `SetLook()` on a shown window left it undrawn;
+  - every `BWindow` takes Print Screen, so a global hotkey needs an input_server filter;
+  - on V\OS, any message over 40 KB to another app crashed the receiver, the registrar included (VitruvianOS#344), dpkg's renamed files kept an input_server filter from loading, and Linux's SysRq ate Alt+PrtScr;
+  - installing one GCC 15-built port on Renku replaced or removed the system compiler (RenkuOS/Source#1200).
 - **There's no PipeWire on Haiku,** so a system-wide audio effect has to be a Media Kit node spliced between the system mixer and the sound card. The mixer only auto-starts the node it feeds, so a filter there must start the output itself. Otherwise the result is silence, with no error.
 
 **Building and packaging**
@@ -110,7 +117,12 @@ Each of these cost real time once, and is now a paragraph, a check or a script.
   - OCR misses small window titles.
 - **Headless Weston has no seat,** so Cosmoe apps quit there. The Wayland test uses headless sway with `grim` screenshots, and fails on a blank screen or a window that never appears.
 - **Audio checks from QEMU's capture of the sound card:** the rate conversion leaves single-sample kinks. The checker counts only real dropouts (phase jumps, silence), and judges a node only against runs without it on the same host.
+- **Agents used each other's VMs.** Script defaults named another session's VM (`check-artifact.sh`'s host, the arm64 script's folder). Every call now names its own VM, and VMs start detached so a stopped task can't kill one mid-write.
+- **Renku arm64 nightlies began powering themselves off,** which broke the helper's clean-shutdown check and, once forced, lost the files it wrote. Packages now go in over HTTP from the host.
 - **Small things with outsized cost:**
+  - an SSH session with no `LIBRARY_PATH`, and pkgman prompts looping forever on a closed stdin;
+  - V\OS 0.6.3 reading SSH keys from `~/config/settings/ssh`, not `~/.ssh`;
+  - a QEMU sound capture that grew to 41 GB;
   - `pkill -f` matching its own command line;
   - `gh` in a fork looking at the upstream repository's CI;
   - an OpenSSH lockout ("Not allowed at this time");
@@ -119,7 +131,8 @@ Each of these cost real time once, and is now a paragraph, a check or a script.
 **Theming**
 - **A window decorator runs inside app_server and links against its binary,** so it's tied to that build's private ABI, and a crash takes the desktop down. Control looks are tied to the build in the same way.
   - Add-ons ship as source in the package and are built on the user's system, against that build's exact headers. Those come from RenkuOS/Source, or for Haiku from its tags, with a binary search for `hrevN+M`.
-  - Every install gives the safe-mode way back ("Disable user add-ons").
+  - Safe mode's "Disable user add-ons" turned out **not** to skip a decorator, so every add-on refuses to run on a build it wasn't made for, and a login job rebuilds after an update.
+  - Renku has since merged a stable decorator style interface and a control-look factory (#357–#361), so there add-ons are built once; the build-on-the-target way stays for Haiku and older builds.
 - **Overwriting an add-on that apps have mapped crashed them.** Installs now copy to `.new` and rename.
 - **Drawing traps:**
   - app_server's `Window.h` shadows the kit's, so use `-iquote`;
@@ -131,6 +144,8 @@ Each of these cost real time once, and is now a paragraph, a check or a script.
 - **ZETA's looks are recreated, not extracted.** ZETA 1.21 runs in a VM as the reference.
 
 **Releasing**
+- **A bug found in release testing was shipped as "known".** The agent decided a rebuild cost too much; the user wanted to choose. Now the pipeline stops and asks.
+- **Tag-triggered workflows attached their own untested files** to a release. Push the tag only right before publishing the tested files, cancel runs for platforms left out, and compare the assets with `SHA256SUMS`.
 - **Releases claimed more than was tested.** Now every package writes an evidence file, and the gate script reads only raw evidence. The release notes' "Tested" section must match it. The pipeline stops for a human before publishing, then re-tests from the release URLs.
 - **What breaks a release:** no code changes mid-release, files other workflows attach on a tag, `chmod` on downloaded AppImages, and first-launch dialogs in tests.
 
@@ -148,6 +163,16 @@ Each of these cost real time once, and is now a paragraph, a check or a script.
 | [EasyPaint](https://github.com/idumych/EasyPaint) (branch `haiku-native`) | A Qt 5 paint program ported to the native API |
 | [Folio](https://github.com/idumych/folio) | A notebook app, the worked example for the templates |
 | [Sheath](https://github.com/idumych/sheath) | A Bible reader; its `.hpkg` is built and tested in GitHub CI with no local VM |
+| [PowerSnip](https://github.com/idumych/PowerSnip) | A screenshot tool and image editor, clean-room after Greenshot, with an input_server filter for Print Screen; released for Renku/Haiku and VitruvianOS. Its README is the model for every app's |
+| [PowerPage](https://github.com/idumych/PowerPage) | A PDF editor with OCR and automatic straightening, on MuPDF and Tesseract 5, clean-room after PDF-XChange Editor; built for Renku, V\OS and Linux |
+| [PowerTorrent](https://github.com/idumych/powertorrent) | A BitTorrent client after qBittorrent, on libtorrent; all six packages |
+| [Power Depot](https://github.com/idumych/PowerDepot) | Finds, installs and updates apps on Haiku and Renku: repositories, HaikuDepotServer data and forge releases |
+| [PowerDesk](https://github.com/idumych/PowerDesk) | Renku's Deskbar with a new look; Renku only |
+| [PowerMix](https://github.com/idumych/powermix) | A 3D sound mixer after BeOS 5's 3dmiX, from its decompiled binary, with recording |
+| [PowerVM](https://github.com/idumych/PowerVM) | A QEMU front end for Renku and Haiku, with NVMM acceleration |
+| [PowerSnitch](https://github.com/idumych/PowerSnitch) | An application firewall for Renku |
+| [xine for Haiku](https://github.com/idumych/xine-haiku) | xine-lib ported, with a native player drawn from xine-ui's own skins |
+| [Hedgewars](https://github.com/idumych/hedgewars-haiku) | The game, ported natively without SDL |
 
 Also JamesDSP for Linux: its DSP engine runs as a Media Kit node in a Renku VM. That's a proof of concept, not a release.
 
@@ -178,6 +203,7 @@ Or, to share it with one project's collaborators, put it in that project's `.cla
 | `references/cosmoe-linux.md` | Hokku/Cosmoe: using and fixing Hokku, porting traps, the AppImage, CI, headless X11 and Wayland tests |
 | `references/media-kit.md` | Audio apps: a filter node between the mixer and the sound card, its traps, end-to-end audio tests |
 | `references/theming.md` | Window decorators, control looks, colours and fonts; add-ons built on the target; BeOS-style tabs; recreating old looks |
+| `references/readme.md` | The README every published app has (PowerSnip's is the model) and its banner: sections, drawing it, what to update at each release |
 | `references/folio.md` | Worked example: an app set up with the templates |
 | `references/virtualbox.md` | Legacy (VirtualBox is no longer used): kept for what carries over to QEMU, such as scancodes, screenshot cropping and the VM lock |
 | `scripts/qemu-vm.sh`, `scripts/qmp-input.py` | QEMU/KVM x86_64 VM: create, start, stop, keys, pointer, screenshots, the guest's audio to a WAV file (`QMEM`, `QACCEL`, `QEXTRA`) |
@@ -189,12 +215,14 @@ Or, to share it with one project's collaborators, put it in that project's `.cla
 | `scripts/make-hvif-icon.py` | Encode a vector app icon (HVIF) as an `.rdef` resource, with an SVG preview |
 | `scripts/ocr-find.sh`, `scripts/redactshot.py` | A screenshot as text with click positions; screenshots with private areas blacked out (`redactshot.py` still reads the screen through VirtualBox's SDK and needs porting to QEMU) |
 | `scripts/check-artifact.sh`, `scripts/release-gate.sh` | Static package checks (`.hpkg`, `.deb`, AppImage); the final yes/no for a release |
+| `scripts/make-banner.py`, `examples/beos-app-platforms.json` | The 1280×640 README banner from a small JSON file (screenshot cards, BeOS-style tabs, before/after arrows); the config of this README's own banner |
 | `scripts/make-vm.sh`, `scripts/vm.sh`, `scripts/mouse.py`, `scripts/beos-mouse.py`, `scripts/beos-terminal.sh`, `prompts/haiku-virtualbox-build-and-test.md` | Legacy, VirtualBox only: don't use. Kept until the BeOS 5 parts (the PS/2 pointer steered from screenshots, a Terminal through the Be menu) are moved to QEMU |
-| `templates/` | Copied into an app by onboarding: `haiku-app.env`, `Makefile`, `packaging/` (hpkg, arm64 hpkg, deb, AppImage), `vos/`, `tools/` (type check, arm64 sysroot and static libraries, V\OS SDK), `.github/workflows/` |
+| `templates/` | Copied into an app by onboarding: `haiku-app.env`, `README.md`, `Makefile`, `packaging/` (hpkg, arm64 hpkg, deb, AppImage), `vos/`, `tools/` (type check, arm64 sysroot and static libraries, V\OS SDK), `.github/workflows/` |
 
 **Requirements** for the scripts:
 - QEMU with KVM, plus `socat`;
 - ImageMagick, and Python 3 with PIL and NumPy;
+- Noto Sans and Noto Sans Mono (found through `fc-match`) for `make-banner.py`;
 - `xorg-server-xvfb`, `openbox` and `xdotool` for headless Cosmoe tests;
 - `tesseract` for `ocr-find.sh`;
 - `dpkg` for the `.deb` checks;
@@ -205,9 +233,11 @@ The Wayland tests and the aarch64 and arm64 `.deb` builds run on GitHub's runner
 
 ## Known open issues
 
-- Renku's arm64 image hangs on every boot after its first in QEMU (RenkuOS/Source#480, still open at build00107). Test on a fresh copy each time (haiku-arm64.md § Test).
-- Renku arm64 has no Media Kit, translators or browser in its ports repository yet. Each build checks the sysroot, and apps say what they leave out.
-- The V\OS QEMU test VMs were written up before their first run; record the working commands on first use.
+- Renku's arm64 image hangs on every boot after its first in QEMU (RenkuOS/Source#480, still open at build00116). Test on a fresh copy each time (haiku-arm64.md § Test).
+- Installing a GCC 15-built x86_64 port on Renku replaces gcc 13 with HaikuPorts' gcc 15 when online and removes it offline (RenkuOS/Source#1200; the recipe fix is RenkuOSPorts#57). Apps that depend on such ports say so in their notes.
+- On VitruvianOS 0.6.3, any message over 40 KB sent to another app crashes the receiver, the registrar included (VitruvianOS/Vitruvian#344). Apps keep such messages small there (PowerSnip caps its clipboard at 38 KB).
+- pkgman can hang forever on a reset or silent download until RenkuOS/Source#1173 and #1174 are merged.
+- Renku arm64 has no browser, and its translators are in a separate package. Each build checks the sysroot, and apps say what they leave out.
 - The BeOS 5 helpers, the old build-and-test prompt and `redactshot.py` still use VirtualBox, and need moving to QEMU.
 - The JamesDSP node showed occasional dropouts in QEMU when the host was busy. Whether the node is the cause hasn't been settled.
 

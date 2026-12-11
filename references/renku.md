@@ -6,6 +6,10 @@ Renku OS (github.com/RenkuOS/Source) is a fork of Haiku that started in Septembe
 
 - **Package name and version.** The system package is still called `haiku`, with `HAIKU_VERSION = r1~beta6` (`build/jam/BuildSetup`). A package that `requires { haiku >= r1~beta6 }` installs on both Haiku R1/beta6 and Renku. A binary built on Haiku beta6 ran unchanged on Renku nightly build00055 (hrev60072+253).
 - **Nightlies:** `gh release view nightly -R RenkuOS/Source` (x86_64 and x86_gcc2h ISOs, an arm64 `.img.zst` for QEMU, and each architecture's repository as a `.tar`, each with a `.sha256`). Download into `~/Downloads` and check with `sha256sum -c`. Some nights only the x86_gcc2h ISO is attached, so there may be no x86_64 image until a later build.
+- **Before filing an issue or opening a PR on RenkuOS/Source**, search the open PRs and issues
+  for one that covers it (`gh pr list -R RenkuOS/Source --state open --search "<terms>"`, and by
+  the files it touches); build on or comment on that instead (a maintainer asked for this after
+  duplicates, Dec 2026).
 - **Policy:** `AGENTS.md` in RenkuOS/Source, plus `RenkuOS/PlanAndGovernance` (CONTRIBUTING, REVIEW, DECISIONS). Machine-assisted work is allowed. Pull requests need a short human-style summary, a "How this was tested" section and a DCO `Signed-off-by`. Issues go to RenkuOS/Source. Renku has its own package repository ("Spritz Depot"); see its open issues for the submission process.
 
 ## Renku's repositories (Renku OS only)
@@ -53,7 +57,8 @@ no longer use Haiku's master repository or its nightlies. Renku has all three pi
 
       gh release view nightly -R RenkuOS/Source --json assets -q '.assets[].name' | grep arm64
 
-  The latest is build00107 (2026-12-01). RenkuOS/Source#480 was still open on 2026-12-06.
+  On 2026-12-10 the latest is build00116 (now also as an arm64 `.iso`), and RenkuOS/Source#480 is
+  still open.
 
 ### Building Renku itself for arm64
 
@@ -85,21 +90,26 @@ partition to the end of the disk with `sfdisk` (drop a partition after it, the E
 older images, since QEMU boots with BIOS), and grow the file system with `bfs_shell`'s
 `resizefs <bytes>` on that partition's offsets. Or boot the image with a 20 GB second disk
 and run Installer onto it (DriveSetup: initialize BFS first), as for arm64
-(haiku-arm64.md § Test).
-
+(haiku-arm64.md § Test). A third way, from a Terminal in the booted image with a blank 20 GB
+second disk: `mkfs -t bfs` on it, `copyattr -r` the image's `/boot/system` (packages, settings,
+…) and `home/config` onto it, then `makebootable` it (PowerMix's Renku VM; it rebooted fine).
+Create `system/{cache,var,non-packaged,packages/administrative}` on such a copy before its
+first boot.
 
 ```sh
-sh scripts/make-vm.sh <name> ~/Downloads/RenkuOS-x86_64-<date>-build<NNN>.iso     # VirtualBox
-DIR=~/VMs/<name> sh scripts/qemu-vm.sh create ~/Downloads/RenkuOS-x86_64-….iso   # or QEMU/KVM, then grow it (above)
-DIR=~/VMs/<name> sh scripts/qemu-vm.sh start
+DIR=~/VMs/<name> sh scripts/qemu-vm.sh create ~/Downloads/RenkuOS-x86_64-….iso   # then grow it to 20 GB (above)
+setsid nohup env DIR=~/VMs/<name> SSH_PORT=<port> AUDIO=none sh scripts/qemu-vm.sh start > ~/VMs/<name>/start.out 2>&1 < /dev/null &
 ```
 
-Use QEMU when the user prefers it or VirtualBox misbehaves; it's also the way to capture
-the guest's audio output exactly (`AUDIO=wav`, media-kit.md § Testing). Under QEMU's
+Give each VM its own `DIR` and `SSH_PORT`; other sessions' VMs use theirs. Start it detached:
+a QEMU started from a background task dies when that task is stopped, and piping `start` into
+`tail` never returns (QEMU keeps the pipe open). Use `AUDIO=none` unless the test needs the
+guest's sound: the `AUDIO=wav` capture keeps growing while the media server runs (one VM's
+reached 41 GB). With `AUDIO=wav` QEMU captures the guest's audio output exactly (media-kit.md
+§ Testing). Under QEMU's
 `-vga std` the screen is 1280×800 (set `QW=1280 QH=800` for the pointer, which
 qemu-vm.sh does), the usb-tablet pointer takes absolute clicks, and Renku writes kernel
-output to the serial log without the boot-menu option. KVM fails while any VirtualBox VM
-is running: power those off first (and stop any background loop that restarts them).
+output to the serial log without the boot-menu option.
 
 The ISO is an *anyboot* hybrid image, so converted to VDI it boots as a writable hard disk with BIOS firmware. The screen is 1024×768. The same applies to Haiku's own anyboot images.
 
@@ -133,15 +143,26 @@ To look inside:
 ## Get files in and out
 
 - **Published files:** `curl -fsSLO <release URL>` inside the guest (curl ships; wget may not).
-- **Everything else:** set up SSH once (below), then use `ssh`/`scp`/`tar | ssh`. Without SSH, small files can be typed in as base64 with `vm.sh t:`, but that's slow: about 1 KB per 30 s into a Haiku Terminal.
+- **Everything else:** set up SSH once (below), then use `ssh`/`scp`/`tar | ssh`.
+- **Without SSH** (a fresh nightly, arm64): serve a folder from the host
+  (`python3 -I -m http.server 8799 --bind 127.0.0.1`; the guest reaches it at
+  `http://10.0.2.2:8799`) and type one short line into a Terminal, such as `sh go`, where `go`
+  fetches `step.sh` and runs it. Get results back with a small HTTP PUT receiver on the host and
+  `curl -T log http://10.0.2.2:8798/` in the guest, or write lines to `/dev/dprintf`, which end
+  up in `serial.log`. Keep typed text short: `qemu-vm.sh type` handles letters, digits and
+  `. / - _ | ' " : & ; > < =`, not `~ $ + ? %` (send those with `key`, e.g. `key shift-slash`
+  for `?`), and the keymap may be US-International, where quotes are dead keys.
+- When transfers into a guest hang (scp, ssh stdin, even a 100 KB curl) while short ssh
+  commands still work, power the VM off and start it again; have the guest fetch packages over
+  HTTP and check their sha256 there.
 
 ## SSH into a Haiku-family guest (once per VM)
 
 Ask the user before doing this: it installs a key and keeps sshd enabled at boot, which auto mode flags as persistence. Steps:
 
-1. Shut the guest down from inside (`sync; shutdown`), add a port forward with `VBoxManage modifyvm <vm> --natpf1 "ssh,tcp,127.0.0.1,2222,,22"`, then start it again.
+1. Start the VM with its own `SSH_PORT` (qemu-vm.sh forwards `127.0.0.1:$SSH_PORT` to the guest's port 22).
 2. Key: `ssh-keygen -t ed25519 -N '' -f ~/.ssh/<name>_ed25519`. Add a host alias in `~/.ssh/config`: `HostName 127.0.0.1`, `Port 2222`, `User user`, `IdentityFile …`, `IdentitiesOnly yes`, `StrictHostKeyChecking accept-new`, and a separate `UserKnownHostsFile`.
-3. Run `sh scripts/serve-ssh-setup.sh ~/.ssh/<name>_ed25519.pub` in the background. It serves on the host's **LAN IP**, because VirtualBox 7 NAT blocks guest-to-host localhost.
+3. Run `sh scripts/serve-ssh-setup.sh ~/.ssh/<name>_ed25519.pub` in the background. It serves on the host's **LAN IP**; from a QEMU guest the host is also `10.0.2.2`.
 4. Type the printed `curl … | sh` line into the guest Terminal, then stop the server.
 
 What makes Haiku's sshd different (the script handles all of it):
@@ -253,7 +274,48 @@ The standard release checks are in release-test.md. Platform specifics, for whic
 ## Traps seen in December 2026 (build00109–00115)
 
 - **Installing a GCC 15-built x86_64 port changes the compiler.** Renku's gcc 13.3 and gcc_syslibs_devel 13.3 require `gcc_syslibs == 13.3` exactly, and every current x86_64 port (HaikuPorts' GCC 15 toolchain) needs libstdc++ 6.0.34 from gcc_syslibs 15.3. With the HaikuPorts repo enabled, pkgman upgrades the whole toolchain to HaikuPorts' gcc 15.3 (it builds apps fine); offline it removes gcc. See RenkuOS/Source#1200 and RenkuOSPorts#57. In test VMs, keep the HaikuPorts repo enabled when installing such ports, or install gcc 15 with them; say so in release notes of apps that depend on such ports.
-- **pkgman logs mislead when stdout isn't a terminal**: the step lines ("Fetching …") are block-buffered and the "100%" lines aren't, so a log ending in "repochecksum-1 100%" was really stuck (or slow) in the next download. Downloads that were reset or went silent hung forever before RenkuOS/Source#1173/#1174. The HaikuPorts mirror is slow (about 1 MB/min); for test VMs install toolchains offline from local hpkgs (the Renku build tree's `generated.<arch>/download` cache has gcc, haiku_devel etc.) with all repos dropped.
+- **pkgman logs mislead when stdout isn't a terminal**: the step lines ("Fetching …") are block-buffered and the "100%" lines aren't, so a log ending in "repochecksum-1 100%" was really stuck (or slow) in the next download. Downloads that were reset or went silent hang forever until RenkuOS/Source#1173/#1174 are merged (both open on 2026-12-10; #1175 flushes the step lines). The HaikuPorts mirror is slow (about 1 MB/min); for test VMs install toolchains offline from local hpkgs (the Renku build tree's `generated.<arch>/download` cache has gcc, haiku_devel etc.) with all repos dropped.
 - **`BScreen::GetBitmap(…, drawCursor = false)` still includes the pointer** on the compositing app_server. Hide the cursor for ~60 ms around the grab (PowerSnip does).
 - **Print Screen is handled by every BWindow** (`BWindow::_HandleKeyDown` launches Haiku's Screenshot), so there's no global-hotkey API for apps. An app that wants system-wide keys ships an **input_server filter add-on** (`add-ons/input_server/filters`) that catches the key, tells the app with `be_roster->Launch(signature, &message)` from a short-lived thread, and swallows the key down, repeats and up. input_server needs one restart after installing.
 - HaikuPorts' **tesseract is 3.05** (no LSTM engine); OCR apps need Tesseract 5 (being added to RenkuOSPorts) and `pkgconfig` installed, or a fallback that reads Tesseract's `version.h`.
+
+## Traps for apps and tests (Nov–Dec 2026)
+
+- **Never start a BApplication through a shell from launch_daemon** (a `user_launch` or
+  `launch` file running `/bin/sh -c …`): the team registers as bash, so `AppResources()` loads
+  bash's resources (PowerDesk lost its logo) and shutdown waits on "bash". Launch the app's
+  binary directly; PowerDesk's post-install script writes
+  `/boot/system/settings/user_launch/powerdesk` and its pre-uninstall script removes it. The same
+  goes for app_server: wrapping its launch line in a shell loses its port on exec.
+- **On the composited desktop, `SetLook()` on a window that is already shown leaves it undrawn**
+  (hrev60072+1305). Set the look and `B_TRANSPARENT_WINDOW` before the first `Show()`, and draw
+  changing edges yourself (PowerDesk). Test apps with the compositor both on and off (Appearance).
+- **An SSH session has no `LIBRARY_PATH`** (Terminal and Deskbar get it from
+  `SetupEnvironment`). A test that sets `LIBRARY_PATH=/my/lib:$LIBRARY_PATH` over SSH hides the
+  system's libbe; give the whole path:
+  `LIBRARY_PATH=/my/lib:%A/lib:/boot/user/non-packaged/lib:/boot/user/lib:/boot/system/non-packaged/lib:/boot/system/lib`.
+  A HaikuPorter recipe that appends to it fails the same way over SSH (llvm: "Cannot open file
+  libnghttp2.so"). Don't set it globally on a test system (bash then loses libreadline). The
+  loader looks in `%A/lib` beside an app first, so a test library there is picked up even with
+  no `LIBRARY_PATH`: keep test libraries out of an app's own `lib/`.
+- **GUI apps started over SSH**: run them as `timeout 8 ssh -n <vm> 'nohup /path/App > /tmp/app.log 2>&1 < /dev/null &'`,
+  or ssh waits for the app forever.
+- **pkgman over a pipe or with no terminal**: its prompts ("Continue?", add-repo's
+  "overwrite?", a choice of solutions) loop forever on a closed stdin, so cap the output
+  (`| head -c 20000`) and answer explicitly (`echo no | pkgman full-sync` shows the plan;
+  `yes | pkgman drop-repo NAME`, which has no `-y`). `pkgman uninstall -y X` can remove more
+  than X (Power Depot's test lost 8 dependents): read the plan without `-y` first, and never
+  uninstall packages to free space.
+- **Offline installs:** `pkgman install` stalls refreshing the image's repositories. Copy
+  local `.hpkg`s into `/boot/system/packages` (they activate live or at the next boot), or drop
+  the unreachable repositories first. Never overwrite a package file that is active (in
+  `~/config/packages` or `/boot/system/packages`): packagefs then reads "Bad data". Uninstall or
+  use pkgman.
+- **Concurrent reads of `.hpkg` files and frees panicked the kernel** on Haiku beta6 and Renku
+  (Power Depot 0.1.0; analysis in RenkuOS/Source#836, fixed by #837, merged Dec 2026). Power Depot
+  serialises its package reads and big frees for older builds.
+- **APIs newer than beta6:** `ui_is_dark()` needs Renku hrev60072+1305 or later (PowerDesk);
+  guard such calls or require that build, and say so in the release notes.
+- **A window's colour change (`B_COLORS_UPDATED`) only reaches its target view**, usually the
+  focus view; other views only get `Invalidate()`. Views that follow system colours read them
+  in `Draw()`, not in `MessageReceived()` (porting.md § 4).

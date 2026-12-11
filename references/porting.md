@@ -44,6 +44,26 @@ Then report what you found **before starting**, with links, and let the user dec
   that shapes the plan (the risky part first, see media-kit.md for audio).
 - **Nothing found:** say which searches came back empty, and go on.
 
+## 0b. Clean-room work and licences
+
+Many of these apps follow a program whose code can't be used: GPL code in an MIT app (Greenshot
+for PowerSnip, Compiz for the desktop cube, Sun's Looking Glass), a commercial app (PDF-XChange
+Editor for PowerPage), or a repository with no licence (a loudness-equaliser whose README was
+the only thing read). Then:
+
+- **Write it from behaviour, documentation and screenshots only.** Never translate the
+  original's source or reuse its icons, artwork or strings beyond menu-level labels. When the
+  original has no licence, read only its description (a README's algorithm), not its code. Say so
+  in a provenance note in the commit and the source, and in the README's "Where it comes from".
+- **Say "not affiliated with or endorsed by"** the original's project or vendor, and keep its
+  name out of yours (readme.md).
+- **Your files keep your licence; the binary takes the strongest one it links.** PowerPage's
+  sources are MIT, but it links MuPDF, so the built app is AGPL-3.0: say so in `LICENSING.md`
+  and the README, and ship the AGPL text and MuPDF's licence in every package. A bundled font
+  travels with its licence files (xine's Nimbus Sans: AGPL with the font exception).
+- Art the user explicitly chooses to ship without a licence (an old skin's bitmaps, an icon set)
+  is credited plainly in the README; keep it in a `third_party/` folder.
+
 ## 1. Get reference screenshots of the original — before writing any UI
 
 The native version must look and feel like the original, at the original's
@@ -203,6 +223,20 @@ pixels.
 - **C++: `std::vector<uint8_t> bytes(size_t(size));` declares a function**
   (the most vexing parse); it compiles until the variable is used. Write
   `bytes(static_cast<size_t>(size))`.
+- **`B_COLORS_UPDATED` reaches only the window's target view** (usually the focus view); the
+  others just get `Invalidate()`. A view that follows system colours picks them up in `Draw()`,
+  not in a `MessageReceived()` case, or unfocused views keep the old colours.
+- **`BView::IsHidden()` is true for every view while its window is hidden**, so sizing code
+  that runs before `Show()` and skips "hidden" views skips them all. Use `IsHidden(view)` (hidden
+  relative to that view) there (Gobe Productive).
+- **`BWindow::AddShortcut()` targets must live in that window's looper**; to send a shortcut to
+  `be_app`, target a handler in the window that forwards it (xine).
+- **`BFont::LoadFont()` needs an absolute path** for a font bundled with the app (find it from
+  the app's own location).
+- **A safe save by writing a temporary file and renaming it drops the attributes** unless they
+  are copied across: on Linux (Hokku) the xattrs vanished (Gobe Productive 1.0.2, caught by the
+  release test). Copy the attributes to the new file before the rename, and test that a saved
+  file keeps them.
 - The renku.md notes still apply: no `BAboutWindow` in beta6 headers (use a
   `BAlert`).
 
@@ -246,6 +280,11 @@ Ghidra), it is the reference for every behaviour, string and file format:
   until an asymmetric one: grep the decompiled code for `0xff[0-9a-f]{6}`
   arguments whose three colour bytes differ and check each. (Byte-by-byte
   stores into an `rgb_color` local are unambiguous.)
+- **Ghidra's `ROUND()` in gcc2 code is a truncating cast.** gcc2 converts floats with
+  `fnstcw; mov ah,0xc; fldcw; fistp`, i.e. round toward zero, a plain C `(int)`. All 389
+  conversions in 3dmiX were like that; porting them with `lrint` put lines a pixel off and broke a
+  table fit (PowerMix). Check a whole binary with `objdump -d -M intel | grep -c 'mov    [a-d]h,0xc'`
+  against `grep -c fistp`.
 - **"Shrink the font until it fits"** in the original measures with
   `GetHeight()` (ascent + descent). Don't approximate it with
   `size * 1.2` (BeOS's Bitstream fonts' proportion): Haiku's and Linux's
@@ -331,7 +370,18 @@ resolution:
 4. Crop to the window: `(frame.left - 6, frame.top - 29, frame.right + 7,
    frame.bottom + 8)` includes the border and the yellow tab. Paint any other
    app showing inside the crop (the Deskbar corner) with the desktop colour.
-5. Check each image before committing, and save them as
+5. **Nothing private in a shot:** take it only after the test window is really up, crop to the
+   window's content `Frame()` (not `DecoratorFrame()`, whose tab row spans the width and shows
+   what's behind, and not a guessed region), and delete the uncropped capture at once. Crops in
+   a VM logged into the user's real account caught their chats three times. Check what's behind
+   the window too.
+6. Check each image before committing, and save them as
    `docs/screenshots/<platform>-<what>.png` (PIL `optimize=True`), the
    layout release.md expects. (EasyPaint predates that and uses
-   `screenshots/`.)
+   `screenshots/`.) They feed the README's gallery and its banner (readme.md).
+7. **An animation (a GIF for a README or a PR)**: run QEMU with `-display sdl,show-cursor=off`
+   on a private Xvfb (pick a free display: check `/tmp/.X11-unix` and `pgrep -a Xvfb`), and start
+   it with `env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE SDL_VIDEODRIVER=x11 DISPLAY=:<n>`, or SDL
+   opens the window on the user's own Wayland desktop. Record with `ffmpeg -f x11grab` at 30 fps,
+   not a QMP screendump loop (it starves QEMU). Make the GIF with palettegen/paletteuse at about
+   960 px wide.

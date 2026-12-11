@@ -218,3 +218,11 @@ screenshots.
   inactive windows, a document window's resize corner, every control
   checked, unchecked and disabled, scroll bars that can and can't scroll,
   tabs and an open menu.
+
+## Audio in the BeOS 5 VM
+
+BeOS 5 had no working sound in the VM, and apps whose streams never get a callback without an
+output (3dmiX's R3 `BDACStream`: its 3D scene never appeared) can't be compared. Set R5's null
+driver "None Out" as the default output with a small program calling
+`BMediaRoster::SetAudioOutput()` (PowerMix's `tools/beos/setout.cpp`), then cold-reboot. It's
+silent, but the streams run.

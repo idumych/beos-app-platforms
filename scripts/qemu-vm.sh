@@ -3,17 +3,20 @@
 #
 #   DIR=<vm dir> (default ~/VMs/haiku-x86_64)   SSH_PORT (default 2225)
 #   AUDIO=wav|pipewire|none (default wav)   QCPU (default host)   QSMP (default 4)   QMEM in MB (default 4096)
-#   QACCEL=tcg       without KVM (slower), e.g. while VirtualBox VMs run
+#   QACCEL=tcg       without KVM: don't. Test VMs run under KVM only; if /dev/kvm
+#                    is missing or busy, stop and tell the user (SKILL.md § Rules)
 #   QEXTRA='…'       more QEMU options, e.g. a second disk:
 #                    -drive file=other.img,format=raw,if=none,id=hd1,snapshot=on -device ide-hd,drive=hd1,bus=ahci.1
 #   create IMAGE     copy an anyboot ISO as a raw disk, grown to 4 GB (the BFS volume
-#                    itself doesn't grow: ~300 MB free, enough for gcc and an app)
+#                    itself doesn't grow: ~300 MB free). Grow it to 20 GB before
+#                    testing (renku.md § Make a test VM): never test in that space
 #   start | stop     boot headless | hard power-off (shut down from inside first)
 #   shot NAME        screenshot to NAME.png (the guest picks 1280x800 under -vga std)
 #   move|click|dclick|rclick X Y    absolute pointer through QMP (usb-tablet);
 #                    set QW/QH to the screen size (default 1280x800 here)
 #   key KEYS         QEMU key names: alt-q, ret, alt-sysrq-d (kernel debugger) …
 #   type TEXT        plain text: letters, digits, space . / - _ | ' " : & ; > < =
+#                    (not ~ $ + ? %: send those with key, e.g. key shift-slash)
 #   status
 #
 # AUDIO=wav writes everything the guest's sound card plays to $DIR/audio-<time>.wav
@@ -88,5 +91,5 @@ type)
 		esac
 		hmp "sendkey $k"; sleep 0.05
 	done ;;
-*) sed -n '2,27p' "$0"; exit 2 ;;
+*) sed -n '2,32p' "$0"; exit 2 ;;
 esac

@@ -124,8 +124,8 @@ In the booted image:
 2. Installer: from the image's volume onto Test, Begin. Then "Boot sector has been written".
 3. `shutdown`, then `start` (without `install`) boots the installed disk on its own.
 
-**Open issue (build00090, 16 Nov 2026; still open on 6 Dec 2026, latest image build00107 of
-1 Dec): only the first boot of a fresh image works.** Every
+**Open issue (build00090, 16 Nov 2026; still open on 10 Dec 2026, latest image build00116):
+only the first boot of a fresh image works.** Every
 later boot of the same image, after QEMU was stopped, hangs on the RENKUOS splash (5 of 5; the
 serial log ends at `register_domain(4, link)`, and `usb_hid` never loads, so Alt+SysRq+D can't
 reach KDL). Reported as RenkuOS/Source#480; the same pattern as build00064 on x86_64 (renku.md
@@ -147,11 +147,30 @@ Then for each package:
     …drive it…
     sh scripts/haiku-arm64-vm.sh shutdown
 
-- **Shut down only with `shutdown`** (Deskbar > Shutdown > Power off; arm64 can't power itself
-  off, so the script quits QEMU at "safe to turn off"). After `stop`, a panic or a hang, BFS's
+- **Shut down only with `shutdown`** (Deskbar > Shutdown > Power off). Older images stopped at
+  "safe to turn off" and the script quit QEMU there; **nightlies from late Nov 2026
+  (hrev60072+1366) power themselves off**, so QEMU exits before the script's screenshot, it
+  fails (socat: `monitor.sock` missing) and never writes `.state=clean`, and `put` then refuses.
+  Writing `clean` into `$DIR/.state` by hand worked once (the file's sha256 was checked in the
+  guest) and lost the file another time (journal replay). Prefer getting packages in over HTTP
+  instead (below). After `stop`, a panic or a hang, BFS's
   journal is dirty, and the next boot replays it over anything `put` wrote, so the old package
   silently comes back. `put` refuses until a clean `start` + `shutdown`. If it already
   happened, `checkfs -c /boot` in the guest shows whether the disk is consistent.
+- **Files in without `put`:** serve them from the host (`python3 -I -m http.server 8799 --bind
+  127.0.0.1`) and in the guest's Terminal `curl -O http://10.0.2.2:8799/<file>`, then `pkgman
+  install ./<file>` (drop the HaikuPorts repository first if the guest can't reach it, or pkgman
+  stalls refreshing it). Results go back through a small HTTP PUT receiver on the host
+  (`curl -T log http://10.0.2.2:8798/`). If DHCP didn't configure the network:
+  `ifconfig /dev/net/virtio/0 10.0.2.15 255.255.255.0 up` and
+  `route add /dev/net/virtio/0 default gw 10.0.2.2`.
+- **Always set `DIR`** for every call: without it the script boots `~/VMs/haiku-arm64`, which
+  may be another session's VM. Start it detached (`setsid nohup … start > $DIR/start.out 2>&1
+  < /dev/null &`), never piped into `tail`.
+- **Judge the boot by screenshots** (OCR "Tracker"; a black screen may be the screen saver, so
+  move the pointer): `start` waits for a `screen_saver` or `first login` line in `serial.log`,
+  which an installed disk may never print (one wait ran six hours with the desktop up). Watch long
+  waits with a monitor that takes screenshots and reports stalls.
 - There's no SSH server. Drive the guest with `click X Y`, `key`, `type` and `shot`, and read
   screens with `ocr-find.sh`. Start the app from Terminal (Deskbar > Applications > Terminal,
   type the command name), so its output stays on screen. `type` handles letters, digits, space

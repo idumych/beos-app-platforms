@@ -93,3 +93,29 @@ a VM, before writing any UI. If the audio path fails, the port isn't viable.
    worst processing time against the buffer duration.
 
 Say in reports that this was QEMU's emulated HDA; real hardware is still the final check.
+
+## Recording and audio input (PowerMix, Nov 2026)
+
+- **`BMediaRecorder::Connect(format)` on Haiku connects to the system mixer, not the input**
+  ("Bad source", "Connect: aborted after PrepareToConnect"). Find the input yourself:
+  `BMediaRoster::GetAudioInput()`, `GetFreeOutputsFor()`, then `Connect(node, output, format)`.
+  Hokku lacks those roster calls, so keep that path Haiku-only. Hokku has `BMediaRecorder`
+  (miniaudio capture; `COSMOE_AUDIO_CAPTURE_FILE=<file>` feeds a file for tests,
+  `COSMOE_AUDIO_BACKEND=null` gives silence).
+- **A real input signal in an x86_64 guest:** an AC97 card on a PulseAudio/PipeWire null sink,
+  with a tone playing into that sink on the host:
+  `AUDIO=none QEXTRA='-audiodev pa,id=mic,in.name=<sink>.monitor,out.name=<sink> -device AC97,audiodev=mic'`.
+  QEMU's capture stream starts muted on the host: unmute it (`pactl set-source-output-mute`)
+  during the take. HDA input in QEMU gave empty takes. With no input device, test only the
+  error path, and test takes for length rather than signal on a silent input.
+- **Renku arm64 (QEMU `virt`):** AC97 fails ("auich: IO space not configured": no PCI I/O
+  ports). `-device intel-hda -device hda-duplex,audiodev=snd` works for playback and recording
+  (`haiku-arm64-vm.sh` takes `QEXTRA`). A cross-built app needs `libmedia` (and `libmidi2`)
+  linked explicitly in the `HAIKU_CROSS` branch.
+- The `AUDIO=wav` capture file grows by hundreds of MB an hour while the guest's media server
+  runs, and QEMU's sound backend stalled once with a huge file: start a fresh capture before
+  audio tests and use `AUDIO=none` otherwise.
+- VitruvianOS 0.6.2's `BSoundPlayer` never calls its buffer callback; 0.6.3 works.
+- **BeOS 5 in a VM needs an output** for any app that streams audio (3dmiX's 3D scene never
+  appeared without one): set R5's null "None Out" as the default output with
+  `BMediaRoster::SetAudioOutput()` and cold-reboot (beos.md).
