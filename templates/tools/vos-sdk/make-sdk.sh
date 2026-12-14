@@ -48,7 +48,7 @@ cp -a "$R/usr/include" "$SDK/include"
 cp -a "$R"/lib/lib*.so* "$R"/usr/lib/lib*.so "$R"/lib/*.a "$SDK/lib/"
 cp "$R"/usr/lib/vos/buildtools/rc "$R"/usr/lib/vos/buildtools/xres \
 	"$R"/usr/lib/vos/buildtools/resattr "$SDK/bin/"
-# shortcut: 0.7.0's arm64 vos-buildtools holds x86-64 binaries, so arm64 builds rc, xres and
+# shortcut: 0.7.0's arm64 vos-buildtools holds x86-64 binaries (Vitruvian#351), so arm64 builds rc, xres and
 # resattr from the tag's source (needs git cmake ninja-build bison flex libfl-dev
 # zlib1g-dev); drop this once the arm64 package is native.
 if [ "$ARCH" = arm64 ]; then
