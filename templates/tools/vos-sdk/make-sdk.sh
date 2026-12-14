@@ -48,6 +48,19 @@ cp -a "$R/usr/include" "$SDK/include"
 cp -a "$R"/lib/lib*.so* "$R"/usr/lib/lib*.so "$R"/lib/*.a "$SDK/lib/"
 cp "$R"/usr/lib/vos/buildtools/rc "$R"/usr/lib/vos/buildtools/xres \
 	"$R"/usr/lib/vos/buildtools/resattr "$SDK/bin/"
+# shortcut: 0.7.0's arm64 vos-buildtools holds x86-64 binaries, so arm64 builds rc, xres and
+# resattr from the tag's source (needs git cmake ninja-build bison flex libfl-dev
+# zlib1g-dev); drop this once the arm64 package is native.
+if [ "$ARCH" = arm64 ]; then
+	[ -d "$WORK/src" ] || git clone -q --depth 1 --branch "$VOS_VERSION" \
+		https://github.com/VitruvianOS/Vitruvian.git "$WORK/src"
+	mkdir -p "$WORK/src/buildtools"
+	( cd "$WORK/src/buildtools" &&
+	  cmake -DBUILDTOOLS_MODE=1 -DVOS_DYNAMIC_LINKER=/lib/ld-linux-aarch64.so.1 .. -GNinja &&
+	  ninja )
+	B=$WORK/src/buildtools/src/bin
+	cp "$B/rc/rc" "$B/xres" "$B/resattr" "$SDK/bin/"
+fi
 sed -e "s|^prefix=.*|prefix=$SDK|" -e "s|^libdir=.*|libdir=$SDK/lib|" \
 	-e "s|-I/usr/include|-I$SDK/include|g" -e "s|^Version: *$|Version: $VOS_VERSION|" \
 	"$R"/usr/lib/*/pkgconfig/vos.pc > "$SDK/lib/vos.pc"

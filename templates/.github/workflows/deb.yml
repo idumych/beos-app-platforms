@@ -30,7 +30,12 @@ jobs:
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            ca-certificates git curl file attr dpkg-dev gh build-essential pkg-config
+            ca-certificates git curl file attr python3 dpkg-dev gh build-essential pkg-config
+          # arm64 builds V\OS's resource tools (tools/vos-sdk/make-sdk.sh)
+          if [ "$(dpkg --print-architecture)" = arm64 ]; then
+            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+              cmake ninja-build bison flex libfl-dev zlib1g-dev
+          fi
 
       - uses: actions/checkout@v4
 
