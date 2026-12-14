@@ -123,6 +123,16 @@ through `qemu-vm.sh` with UEFI firmware added:
       -drive if=pflash,format=raw,file=$DIR/vars.fd \
       -drive file=vos-0.7.0-trixie-amd64-uefi.raw,format=raw,if=virtio,snapshot=on" sh scripts/qemu-vm.sh start > $DIR/start.out 2>&1 < /dev/null &
 
+**Installing 0.7.0** (Powergram, Dec 2026, about 1 minute under KVM): the welcome screen has
+Install, Setup and Try it now; Install → Continue → **Guided partitioning…** offers `/dev/sda`
+(the empty AHCI disk; the image is `vda`) → **Use this plan**; fill Hostname, Full name, User
+and a throwaway password (keep it in a file in the VM folder, never one of the user's), tick
+**Log in automatically**, then Install and confirm. Power off with QEMU's `system_powerdown`
+and boot `disk.img` alone. **"Keep SSH enabled" doesn't enable sshd** (VitruvianOS/Vitruvian#353):
+open a Terminal (below) and run a served script that adds the key and runs
+`sudo systemctl enable --now ssh` (type the throwaway password at the sudo prompt), then add
+`vos ALL=(ALL) NOPASSWD:ALL` in `/etc/sudoers.d/` so the tests run unattended.
+
 Run V\OS's installer onto the 20 GB disk, then drop the image's `-drive` and boot the
 installed disk (the Gobe Productive and PowerPaint VMs were made so; the Hedgewars VMs ran the
 release image itself, grown to 12 GB, which is the live session the rule above rules out). arm64 is the same idea with `qemu-system-aarch64 -M virt -cpu
@@ -149,6 +159,11 @@ The desktop (coordinates measured at 1280×800 in 0.6.2; check them with `ocr-fi
 - **Terminal:** click the Deskbar "VitruvianOS" title at (1210,11), then Applications (1040,226), move left (880,226), down to Terminal at about (885,607), and click. Installed apps appear in the same menu.
 - **Command key is Ctrl.** Alt+key types the letter instead; undo it with Backspace. Ctrl+Tab doesn't switch windows: quit the app or click the other window.
 - **Tools:** no `wget` or `file`; use `curl`. No SSH out of the box; set it up once (below).
+- **The browser is NetPlus** (`/system/apps/NetPlus`; 0.7), the counterpart of WebPositive:
+  check "opens the browser" with `ps -eo args | grep NetPlus`. NetPlus inherits the stdout of
+  the app that launched it and fills its log with `[vos:INF]` and WPEWebProcess lines: judge
+  the app's log without them.
+- **OCR misses red text** (an app's error line); read the screenshot itself.
 
 ## SSH (first time, or when it refuses after a boot)
 
