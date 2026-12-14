@@ -171,6 +171,12 @@ Then for each package:
   move the pointer): `start` waits for a `screen_saver` or `first login` line in `serial.log`,
   which an installed disk may never print (one wait ran six hours with the desktop up). Watch long
   waits with a monitor that takes screenshots and reports stalls.
+- **`haiku-arm64-vm.sh type` drops `:` and `|`** (and other shifted symbols): send them with
+  `key shift-semicolon` and `key shift-backslash`, or serve a script and type only
+  `curl -s http…/s.sh | sh` built that way. Check a crop of the line before pressing Enter.
+- **Uploads from the guest need `curl -H 'Expect:' -T file http://10.0.2.2:<port>/name`:**
+  without it, a plain Python PUT receiver never gets the file (no `100 Continue`), and curl
+  says nothing.
 - There's no SSH server. Drive the guest with `click X Y`, `key`, `type` and `shot`, and read
   screens with `ocr-find.sh`. Start the app from Terminal (Deskbar > Applications > Terminal,
   type the command name), so its output stays on screen. `type` handles letters, digits, space

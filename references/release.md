@@ -195,6 +195,9 @@ Keep the README's platform table in step with "Tested".
     	$D/SHA256SUMS --title "$APP_NAME $V" --notes-file $D/release-notes.md --verify-tag
 
 The tag starts both workflows again; each sees its file already attached and leaves it alone.
+**But a `.deb` you don't ship gets attached**: `deb.yml` uploads each architecture's file that the
+release lacks. If the release leaves one out (PowerDesk 0.2.0 shipped no V\OS arm64), make
+`deb.yml` manual-only before tagging, or cancel its tag run at once (`gh run cancel`).
 When they finish, check the release still holds exactly what you tested:
 
     mkdir -p $D/from-release && gh release download "v$V" -D $D/from-release --clobber

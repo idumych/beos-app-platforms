@@ -45,6 +45,9 @@ done
 
 R=$WORK/root
 cp -a "$R/usr/include" "$SDK/include"
+# vos-dev's private headers (Tracker, app_server, AboutWindow.h…): apps that need them
+# use $VOS_PRIVATE, which is /system/develop/headers/private on V\OS itself.
+cp -a "$R/system/develop/headers/private" "$SDK/include/private"
 cp -a "$R"/lib/lib*.so* "$R"/usr/lib/lib*.so "$R"/lib/*.a "$SDK/lib/"
 cp "$R"/usr/lib/vos/buildtools/rc "$R"/usr/lib/vos/buildtools/xres \
 	"$R"/usr/lib/vos/buildtools/resattr "$SDK/bin/"
@@ -73,6 +76,7 @@ export PATH="$SDK/bin:\$PATH"
 export PKG_CONFIG_PATH="$SDK/lib"
 export LDFLAGS="-L$SDK/lib -Wl,-rpath-link=$SDK/lib -Wl,--unresolved-symbols=ignore-in-shared-libs"
 export VOS_VERSION=$VOS_VERSION
+export VOS_PRIVATE=$SDK/include/private
 EOF
 echo "VitruvianOS $VOS_VERSION SDK ($ARCH) in $SDK"
 echo "Use it with:   . $SDK/env.sh && make deb"

@@ -10,7 +10,7 @@ There are two ways to get headers and libraries:
 - **Elsewhere: the link-time SDK** `templates/tools/vos-sdk/make-sdk.sh` downloads V\OS's own `vos`, `vos-dev` and `vos-buildtools` debs from repo.v-os.dev, checks them against pinned SHA-256s and unpacks them into `sdk/{include,lib,bin}` with a relocated `vos.pc` and `env.sh`. Nothing is compiled; it needs `curl` and `dpkg-deb` and runs on any amd64/arm64 Linux, but build release `.debs` in **Debian trixie** (V\OS's userland, glibc 2.41). Its libraries only prove the link: the app uses the ones installed on V\OS at runtime.
   - **Pinned build:** the repo has only nightly suites (`stable-nightly` for trixie, `testing-nightly`), no release suite, so the script pins `VOS_DEB=0.7.0+git250.5902691-1`, the stable-nightly build of the 0.7.0 tag's commit. When the repo prunes it, or for a new release, pick the build whose `+gitN.<sha>` is the tag's commit from `dists/stable-nightly/main/binary-<arch>/Packages.gz` and copy its SHA256 lines.
   - **libbe needs libnm, libre, libvpx and ICU 76,** which a build container lacks, so `env.sh` links with `-Wl,--unresolved-symbols=ignore-in-shared-libs`: undefined symbols inside V\OS's libraries are left to the running system, the app's own still fail the link. Expect "not found (try using -rpath or -rpath-link)" warnings.
-  - `vos-dev` also ships the private headers (`/system/develop/headers/private`, e.g. `interface/AboutWindow.h`, `WindowInfo.h`); the SDK copies only `/usr/include/vos`, so apps still carry their copies in `src/vos/`.
+  - `vos-dev` also ships the private headers (`/system/develop/headers/private`: `interface/AboutWindow.h`, `WindowInfo.h`, `DeskbarPrivate.h`, `tracker/`, `shared/`…). The SDK copies them to `sdk/include/private` and `env.sh` exports `VOS_PRIVATE`; a Makefile uses `VOS_PRIVATE ?= /system/develop/headers/private` so the same line works on V\OS itself (PowerDesk does). Older apps that carry copies in `src/vos/` keep working.
 - **In CI (release packages, amd64 and arm64):** `templates/.github/workflows/deb.yml` builds natively, not cross: GitHub's free `ubuntu-24.04` and `ubuntu-24.04-arm` runners, each in a `debian:trixie` container, unpack the SDK and build the `.deb`. Only `build-essential pkg-config dpkg-dev attr python3 curl` are needed (`build-deb.sh` sets `BEOS:TYPE` with python3), plus the app's own `-dev` packages in `DEB_APT_EXTRA`.
   - **0.7.0's arm64 `vos-buildtools` holds x86-64 binaries** (VitruvianOS/Vitruvian#351; `rc: 1: Syntax error: ")" unexpected` on an arm64 runner). On arm64, `make-sdk.sh` builds `rc`/`xres`/`resattr` from the tag's source (`BUILDTOOLS_MODE=1`), which needs `git cmake ninja-build bison flex libfl-dev zlib1g-dev`; `deb.yml` installs them on arm64 only. Drop that once V\OS ships native arm64 buildtools. Use `fail-fast: false` so one arch's failure doesn't cancel the other.
   - Until 0.6.3 the SDK was compiled from V\OS's source with a link-only patch (git history of `tools/vos-sdk/`); 0.7 ships `vos-dev`, so that's gone.
@@ -230,6 +230,14 @@ V\OS specifics (Ctrl+key = `k:1d,<code>,<code|80>,9d`):
   or content, not its menu bar.
 - **0.6.2's `BSoundPlayer` never calls its buffer callback** (silence); 0.6.3 works. Test sound
   on 0.6.3 (Hedgewars).
+- **The session restarts a Deskbar only after a crash or an error exit.** janus_session treats
+  exit 0 as the logout sequence (`supervision_rules.h`, `exit_warrants_restart()`), so a Deskbar
+  that quits cleanly (`hey … quit`) stays gone until the next login. In a quit test, start it again
+  yourself (`setsid /system/apps/Deskbar` with the session's environment).
+- **Replacing a session server:** janus_session starts each one by name from `/system/servers`,
+  then `/system/apps`, then `/system`, so a package that ships `/system/apps/Deskbar` (a link to
+  its own binary) takes over from the next login, and removing the package brings V\OS's own back.
+  No dpkg diversion needed (PowerDesk 0.2.0).
 - **Power Theme's add-ons on V\OS** are built against app_server headers fetched from
   VitruvianOS/Vitruvian at the installed `vos` package's commit, as on Renku (theming.md), and
   V\OS has no per-user login items, so anything Power Theme schedules at login lasts one session.
