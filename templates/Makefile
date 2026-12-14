@@ -21,9 +21,7 @@ CXX      ?= g++
 CXXFLAGS ?= -O2 -g
 override CXXFLAGS += -std=c++17 -Wall -Wno-multichar
 UNAME    := $(shell uname -s)
-VOS_HEADERS ?= /system/develop/headers
 COSMOE_ROOT ?= /usr
-VOS_ARCH := $(if $(filter aarch64,$(shell uname -m)),arm64,$(shell uname -m))
 
 # All .cpp files, with their directories. Header dirs go in INCLUDES.
 SRCS     := src/App.cpp src/MainWindow.cpp
@@ -56,28 +54,12 @@ else ifeq ($(UNAME),Haiku)
   RESOURCES     = rc -o obj/$(NAME).rsrc $(RDEF) && xres -o $@ obj/$(NAME).rsrc
 else
   ifeq ($(shell pkg-config --exists vos 2>/dev/null && echo yes),yes)
-    # VitruvianOS with vos-dev (pkg-config), or a link-time SDK's env.sh
+    # VitruvianOS 0.7 with vos-dev (pkg-config), or tools/vos-sdk's env.sh
     PLATFORM    := VitruvianOS
     override CXXFLAGS += $(shell pkg-config --cflags vos) -fPIC -DAPP_VOS \
                    -I$(shell pkg-config --variable=includedir vos)/os/be_apps/Tracker \
                    $(addprefix -I,$(VOS_INCLUDES))
     LIBS        := $(shell pkg-config --libs vos) -ltracker -ltranslation $(APP_LIBS)
-  else ifneq ($(wildcard $(VOS_HEADERS)/os/BeBuild.h),)
-    # VitruvianOS 0.6.x: headers in the system package, no pkg-config
-    PLATFORM    := VitruvianOS
-    VOS_DIRS    := . os os/app os/drivers os/kernel os/support os/storage \
-                   os/translation os/config os/add-ons/file_system \
-                   os/add-ons/graphics os/add-ons/registrar \
-                   os/add-ons/network_settings os/arch/$(VOS_ARCH) os/device \
-                   os/drivers/bus os/game os/interface os/locale \
-                   os/locale/tools os/mail os/net os/posix/compat/sys \
-                   os/add-ons/input_server os/add-ons/tracker os/opengl \
-                   os/media2 posix build build/config_headers config \
-                   os/be_apps/Tracker
-    override CXXFLAGS += $(addprefix -I$(VOS_HEADERS)/,$(VOS_DIRS)) \
-                   -include LinuxBuildCompatibility.h -fPIC -DAPP_VOS \
-                   $(addprefix -I,$(VOS_INCLUDES))
-    LIBS        := -lbe -lroot -ltracker -ltranslation $(APP_LIBS)
   else ifneq ($(wildcard $(COSMOE_ROOT)/include/os/app/Application.h),)
     # Plain Linux with Cosmoe (the BeAPI as a library on X11/Wayland)
     PLATFORM    := Cosmoe
@@ -121,7 +103,7 @@ all: check-platform $(NAME)
 check-platform:
 ifeq ($(PLATFORM),none)
 	@echo "$(NAME) needs Haiku, VitruvianOS, or Linux with Cosmoe."
-	@echo "V\OS: pkg-config vos, or headers in $(VOS_HEADERS)."
+	@echo "V\OS: pkg-config vos (vos-dev, or tools/vos-sdk's env.sh)."
 	@echo "Linux: Cosmoe installed under COSMOE_ROOT=$(COSMOE_ROOT)."
 	@false
 endif

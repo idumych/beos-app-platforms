@@ -64,7 +64,7 @@ Taken on <system and version> in a VM<, and … on …>.
 | Renku OS x86_64 | <…> |
 | Renku OS arm64 | <…> |
 | Haiku R1/beta6 x86_64 | <…> |
-| VitruvianOS 0.6, amd64 and arm64 | <…> |
+| VitruvianOS 0.7, amd64 and arm64 | <…> |
 | Linux (through Hokku), x86_64 and aarch64 | <…> |
 
 ## Using it

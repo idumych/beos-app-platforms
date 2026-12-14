@@ -173,7 +173,7 @@ log's "glibc needed" line.
     | Platform | File |              one row per artifact
     ### Install
     Haiku R1/beta6: `pkgman install ./<cmd>-<V>-1-x86_64.hpkg`
-    VitruvianOS 0.6: `sudo apt install ./<cmd>_<V>-1_amd64.deb` (or `_arm64.deb` on ARM)
+    VitruvianOS 0.7: `sudo apt install ./<cmd>_<V>-1_amd64.deb` (or `_arm64.deb` on ARM)
     Linux (glibc 2.39+): `chmod +x <App>-<V>-x86_64.AppImage && ./<App>-<V>-x86_64.AppImage` (`-aarch64` on ARM)
     ### Tested
     One line per platform: the OS and version from the evidence `os:` line, and what was

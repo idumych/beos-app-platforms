@@ -6,13 +6,13 @@ VitruvianOS (V\OS) is a BeOS-like OS based on Linux: it runs the BeAPI on a Linu
 
 There are two ways to get headers and libraries:
 
-- **On V\OS itself:** 0.6.x ships headers in `/system/develop/headers`, and newer builds have `pkg-config vos` from `vos-dev`. Link `-lbe -lroot -ltracker -ltranslation`.
-  For the 0.6.x headers, add these include dirs: `.`, `os` and `os/*` subdirs, `posix`, `build`, `build/config_headers`, `config`. Also add `-include LinuxBuildCompatibility.h -fPIC`. `templates/Makefile` has the full list.
-- **Elsewhere: a link-time SDK** built from VitruvianOS's source by `templates/tools/vos-sdk/make-sdk.sh` (plus `vos-0.6.2-linkonly.patch`), producing `sdk/{include,lib,bin,linkdeps}` and `env.sh`. It runs natively on amd64 or arm64 **Debian trixie** (V\OS's userland, glibc 2.41); on another host, run it in a `debian:trixie` container. Its libraries only prove the link: the app uses the ones installed on V\OS at runtime. The SDK is pinned to 0.6.2 (`VOS_TAG`); apps built on it are tested on the current release (0.6.3). Moving the tag means re-checking the link-only patch against the new source.
-- **In CI (release packages, amd64 and arm64):** `templates/.github/workflows/deb.yml` builds natively, not cross: GitHub's free `ubuntu-24.04` and `ubuntu-24.04-arm` runners, each in a `debian:trixie` container, build the SDK (cached per arch) and then the `.deb`. What it learned:
-  - **apt build deps:** take the `-dev` list from VitruvianOS's own `.github/workflows/ccpp-arm64.yml` (at the release tag) and drop image tooling and the kits the link-only patch removes (pipewire, gstreamer, bluetooth, nm). With fewer packages, `rc` fails on a missing `FL_LIBRARY` (`libfl-dev`) and libbe on `zlib.h`, one error per run.
-  - **Per-arch settings:** `VOS_DYNAMIC_LINKER` = `/lib64/ld-linux-x86-64.so.2` or `/lib/ld-linux-aarch64.so.1`; `-DVITRUVIAN_TARGET_ARCH=amd64|arm64`; header dir `os/arch/x86_64|arm64`.
-  - Use `fail-fast: false` so one arch's failure doesn't cancel the other, and don't send cmake/ninja output to `/dev/null`: CI only shows "exit code 1".
+- **On V\OS itself:** `sudo apt install vos-dev vos-buildtools` gives `pkg-config vos` (headers in `/usr/include/vos`) and `rc`/`xres`/`resattr` in `/usr/lib/vos/buildtools`. Link `$(pkg-config --libs vos) -ltracker -ltranslation`, with `-fPIC`; `templates/Makefile` does this.
+- **Elsewhere: the link-time SDK** `templates/tools/vos-sdk/make-sdk.sh` downloads V\OS's own `vos`, `vos-dev` and `vos-buildtools` debs from repo.v-os.dev, checks them against pinned SHA-256s and unpacks them into `sdk/{include,lib,bin}` with a relocated `vos.pc` and `env.sh`. Nothing is compiled; it needs `curl` and `dpkg-deb` and runs on any amd64/arm64 Linux, but build release `.debs` in **Debian trixie** (V\OS's userland, glibc 2.41). Its libraries only prove the link: the app uses the ones installed on V\OS at runtime.
+  - **Pinned build:** the repo has only nightly suites (`stable-nightly` for trixie, `testing-nightly`), no release suite, so the script pins `VOS_DEB=0.7.0+git250.5902691-1`, the stable-nightly build of the 0.7.0 tag's commit. When the repo prunes it, or for a new release, pick the build whose `+gitN.<sha>` is the tag's commit from `dists/stable-nightly/main/binary-<arch>/Packages.gz` and copy its SHA256 lines.
+  - **libbe needs libnm, libre, libvpx and ICU 76,** which a build container lacks, so `env.sh` links with `-Wl,--unresolved-symbols=ignore-in-shared-libs`: undefined symbols inside V\OS's libraries are left to the running system, the app's own still fail the link. Expect "not found (try using -rpath or -rpath-link)" warnings.
+  - `vos-dev` also ships the private headers (`/system/develop/headers/private`, e.g. `interface/AboutWindow.h`, `WindowInfo.h`); the SDK copies only `/usr/include/vos`, so apps still carry their copies in `src/vos/`.
+- **In CI (release packages, amd64 and arm64):** `templates/.github/workflows/deb.yml` builds natively, not cross: GitHub's free `ubuntu-24.04` and `ubuntu-24.04-arm` runners, each in a `debian:trixie` container, unpack the SDK and build the `.deb`. Only `build-essential pkg-config dpkg-dev attr curl` are needed, plus the app's own `-dev` packages in `DEB_APT_EXTRA`. Use `fail-fast: false` so one arch's failure doesn't cancel the other.
+  - Until 0.6.3 the SDK was compiled from V\OS's source with a link-only patch (git history of `tools/vos-sdk/`); 0.7 ships `vos-dev`, so that's gone.
   - Both `.deb`s are tested on V\OS in QEMU (Test VMs below); `check-artifact.sh deb` also checks each statically (ELF machine byte at offset 18 = `b7` for arm64, glibc). Releasing: release.md.
 
 Resources: `rc` → `xres -o <bin>` → `resattr -O -o <bin>`. V\OS keeps the app signature both as resources and as attributes. The host-built `xres`/`resattr` need **absolute paths**.
@@ -30,9 +30,9 @@ its header in `headers/private/interface`, and the link-time SDK (`make-sdk.sh`)
 
 - Copy `templates/vos/AboutWindow.h` (V\OS's own header, MIT, Haiku, Inc.) into the app,
   e.g. `src/vos/AboutWindow.h`, and set `VOS_INCLUDES := src/vos` in the Makefile. The
-  template's V\OS branches add it and define `APP_VOS`; Haiku and Cosmoe never see it.
+  template's V\OS branch adds it and defines `APP_VOS`; Haiku and Cosmoe never see it.
   Only the class layout matters (vtable, 20 reserved slots, `_reserved[20]`): it's the
-  0.6.2 header, the same in 0.6.3. Re-copy it from V\OS's source if a release changes it.
+  0.6.2 header, unchanged through 0.7.0. Re-copy it from V\OS's source if a release changes it.
 - In the app, behind the define:
 
       #ifdef APP_VOS
@@ -65,8 +65,7 @@ its header in `headers/private/interface`, and the link-time SDK (`make-sdk.sh`)
 - Test it on V\OS: the window must show "Version …" without a variety, which an alert never
   does; OCR the screenshot for it.
 - Seen with it: `B_TRANSLATE` links `BLocaleRoster::GetCatalog()` from `liblocalestub.a`, which
-  older SDKs didn't ship (`make-sdk.sh` now builds and copies it; deb.yml's cache key hashes
-  `tools/vos-sdk/*`, so the SDK rebuilds). On a host with Hokku installed, `-llocalestub`
+  older SDKs didn't ship (the 0.7 SDK takes it from `vos-dev`). On a host with Hokku installed, `-llocalestub`
   silently finds `/usr/lib/liblocalestub.a` instead and the link fails or links the wrong
   one: check with `-Wl,--trace`. And `RecentItems.h` (`BRecentFilesList`, in libtracker)
   lives in `os/be_apps/Tracker`, which the template's V\OS branches now search.
@@ -77,7 +76,7 @@ its header in `headers/private/interface`, and the link-time SDK (`make-sdk.sh`)
 - **Strip at link time** (`LDFLAGS=-s`). `xres` appends the resources, so a later strip would remove them.
 - **dpkg drops extended attributes,** and V\OS keeps BEOS attributes as `user.beos.*` xattrs. Ship them in a tarball (`/usr/share/<pkg>/apps_attrs.tar`) and restore them in `postinst` with `getfattr`/`setfattr`; that's how V\OS's own package does it. Add `BEOS:TYPE` = `application/x-vnd.Be-elfexecutable`, stored as `MIMS` + the NUL-terminated string.
 - **Layout:** `/system/apps/<App>`, a Deskbar link at `/system/data/deskbar/menu/Applications/<App>`, and `/usr/bin/<cmd>` as a link.
-- **Pin the OS version:** `Depends: vos (>= 0.6.2), vos (<< 0.7~)`. The BeAPI is C++, so class layouts may change between releases.
+- **Pin the OS version:** `Depends: vos (>= 0.7.0), vos (<< 0.8~)`. The BeAPI is C++, so class layouts may change between releases.
 - **Check glibc** against trixie: `objdump -T <bin> | grep -oE 'GLIBC[XX]*_[0-9.]+' | sort -Vu`. GLIBC ≤ 2.41 is fine.
 - **Tools:** `dpkg-deb` comes from the `dpkg` package (Arch: `pacman -S dpkg`). Build with `dpkg-deb --root-owner-group -Zxz --build`.
 - **Verify the result:**
@@ -106,9 +105,9 @@ ivpn-vitruvian's `src/deskbar/` is a worked example.
 
 Both architectures are tested, in QEMU (no VirtualBox): amd64 under KVM, arm64 in QEMU's
 emulated `virt` machine, which is slow (allow minutes to boot, seconds per action). Use the
-current release's UEFI images from github.com/VitruvianOS/Vitruvian/releases (0.6.3:
-`vos-0.6.3-amd64-uefi-…raw.zst` and `vos-0.6.3-arm64-uefi-…raw.zst`; check the `.sha256`, then
-`zstd -d`). **Install onto its own 20 GB+ disk** and test there, never in a live session on a
+current release's UEFI images from github.com/VitruvianOS/Vitruvian/releases (0.7.0:
+`vos-0.7.0-trixie-amd64-uefi.raw.zst` and `vos-0.7.0-trixie-arm64-uefi.raw.zst`, the trixie
+builds the SDK matches, not `-testing-`; check them against `SHA256SUMS`, then `zstd -d`). **Install onto its own 20 GB+ disk** and test there, never in a live session on a
 copy of the image: boot the image as installer media with an empty 20 GB raw disk beside it
 and run V\OS's installer. If a release has no installer, ask the user before testing any other
 way.
@@ -121,7 +120,7 @@ through `qemu-vm.sh` with UEFI firmware added:
     setsid nohup env DIR=$DIR SSH_PORT=<port> AUDIO=none QEXTRA="-machine q35 \
       -drive if=pflash,format=raw,readonly=on,file=/usr/share/edk2/x64/OVMF_CODE.4m.fd \
       -drive if=pflash,format=raw,file=$DIR/vars.fd \
-      -drive file=vos-0.6.3-amd64-uefi-….raw,format=raw,if=virtio,snapshot=on" sh scripts/qemu-vm.sh start > $DIR/start.out 2>&1 < /dev/null &
+      -drive file=vos-0.7.0-trixie-amd64-uefi.raw,format=raw,if=virtio,snapshot=on" sh scripts/qemu-vm.sh start > $DIR/start.out 2>&1 < /dev/null &
 
 Run V\OS's installer onto the 20 GB disk, then drop the image's `-drive` and boot the
 installed disk (the Gobe Productive and PowerPaint VMs were made so; the Hedgewars VMs ran the
@@ -198,8 +197,7 @@ V\OS specifics (Ctrl+key = `k:1d,<code>,<code|80>,9d`):
   in your own fields.
 - **OpenGL: `BGLView::GetGLProcAddress()` only knows extensions,** not `glBindTexture` and
   other core functions; fall back to `dlsym` on `libOpenGL.so.0`/`libGL.so.1`. BGLView is in
-  `/system/lib/libopengl.so` (link `-lopengl`); the link-only SDK in VLC Reborn's
-  `tools/vos-sdk` keeps the `opengl` kit for it.
+  `/system/lib/libopengl.so` (link `-lopengl`; the 0.7 SDK has it).
 - **Over SSH an app has no session environment**, so it can't reach the sound server
   (PipeWire refuses it). For tests, start it with the desktop's environment:
   `env $(tr '\0' '\n' < /proc/$(pgrep -f Deskbar | head -1)/environ | grep -E '^(XDG_|WAYLAND|DBUS)')`.

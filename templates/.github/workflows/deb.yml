@@ -1,8 +1,8 @@
 name: deb
 
 # The VitruvianOS .debs, amd64 and arm64, each built natively in a Debian trixie container
-# (VitruvianOS 0.6's userland, glibc 2.41) on GitHub's ubuntu-24.04 / ubuntu-24.04-arm
-# runners. The link-time V\OS SDK is built from tools/vos-sdk/ and cached per architecture.
+# (VitruvianOS 0.7's userland, glibc 2.41) on GitHub's ubuntu-24.04 / ubuntu-24.04-arm
+# runners, against the link-time SDK tools/vos-sdk/make-sdk.sh unpacks from V\OS's own debs.
 # Run it by hand before a release (gh workflow run deb.yml --ref <branch>) and test that
 # artifact; on a v* tag it attaches the .debs to the release only if none are attached yet.
 on:
@@ -29,15 +29,8 @@ jobs:
       - name: Install build dependencies
         run: |
           apt-get update
-          # VitruvianOS's own build deps (its ccpp-arm64.yml), minus image tooling and the
-          # kits the link-only patch leaves out; plus packaging tools.
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            ca-certificates git curl file python3 attr dpkg-dev gh \
-            cmake ninja-build build-essential bison flex libfl-dev m4 pkg-config \
-            zlib1g-dev libicu-dev libfreetype6-dev libpng-dev libjpeg-dev libgif-dev \
-            libtiff-dev libwebp-dev libicns-dev libopenexr-dev libdrm-dev libinput-dev \
-            libevdev-dev libseat-dev libelf-dev libncurses-dev libpam0g-dev libglib2.0-dev \
-            libudev-dev libsystemd-dev libblkid-dev libxkbcommon-dev
+            ca-certificates git curl file attr dpkg-dev gh build-essential pkg-config
 
       - uses: actions/checkout@v4
 
@@ -50,15 +43,8 @@ jobs:
           EXTRA="${DEB_APT_EXTRA:-$APPIMAGE_APT_EXTRA}"
           if [ -n "$EXTRA" ]; then DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $EXTRA; fi
 
-      - name: Cache V\OS SDK
-        uses: actions/cache@v4
-        with:
-          path: /opt/vos-sdk
-          key: vos-sdk-0.6.2-${{ matrix.arch }}-${{ hashFiles('tools/vos-sdk/*') }}-debian-trixie
-
-      - name: Build V\OS SDK
-        run: |
-          [ -f /opt/vos-sdk/sdk/env.sh ] || sh tools/vos-sdk/make-sdk.sh /opt/vos-sdk
+      - name: V\OS SDK
+        run: sh tools/vos-sdk/make-sdk.sh /opt/vos-sdk
 
       - name: Build .deb
         run: |

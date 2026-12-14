@@ -51,7 +51,7 @@ deb)
 		"postinst moves or copies a file into /system/apps (would replace the binary with the empty placeholder)"
 	chk postinst-sets-attrs "grep -q setfattr '$TMP/ctl/postinst'" "postinst never calls setfattr"
 	G=$(glibc_max "$B")
-	chk "glibc<=2.41 ($G)" "le '$G' GLIBC_2.41" "needs $G; VitruvianOS 0.6 (Debian trixie) has 2.41"
+	chk "glibc<=2.41 ($G)" "le '$G' GLIBC_2.41" "needs $G; VitruvianOS 0.7 (Debian trixie) has 2.41"
 	;;
 hpkg)
 	chk name "basename '$FILE' | grep -qxE '${APP_CMD}-${V}-(x86_64|arm64).hpkg'" "file name is not ${APP_CMD}-${V}-x86_64.hpkg or -arm64.hpkg"

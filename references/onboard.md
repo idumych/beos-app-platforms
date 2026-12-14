@@ -17,7 +17,7 @@ At the end the repo has:
     packaging/appimage/icon.png        256x256 PNG
     .github/workflows/{appimage.yml,deb.yml,test.yml}            unchanged
     tools/haiku-typecheck.sh           unchanged
-    tools/vos-sdk/{make-sdk.sh,vos-0.6.2-linkonly.patch}         unchanged (deb.yml uses them)
+    tools/vos-sdk/make-sdk.sh          unchanged (deb.yml uses it)
     release/test-plan.md               how to exercise THIS app (below)
     .gitignore                         + the build outputs (below)
     README.md                          from templates/README.md (§ 6, references/readme.md)
