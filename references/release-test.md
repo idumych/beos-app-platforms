@@ -105,9 +105,16 @@ key, ports, which VMs exist) in your local notes or memory, not in this skill.
 |---|---|---|---|---|---|
 | `.hpkg` x86_64 | `haiku-b6-test`: Haiku R1/beta6 | `qemu-vm.sh` (KVM), SSH | BIOS, 1024×768 | **Alt** | below |
 | `.hpkg` arm64 | Renku OS arm64 nightly | `haiku-arm64-vm.sh` (emulated), desktop only | UEFI, 1024×768 | **Alt** | haiku-arm64.md § Test |
-| `.deb` amd64 | `vos-test`: VitruvianOS | QEMU/KVM + OVMF, SSH | UEFI, 1280×800 | **Ctrl** | vitruvianos.md § Test VMs |
+| `.deb` amd64 | `vos-test`: VitruvianOS 0.7.0 | QEMU/KVM + OVMF, SSH | UEFI, 1280×800 | **Ctrl** | vitruvianos.md § Test VMs |
 | `.deb` arm64 | `vos-arm64`: VitruvianOS | QEMU virt (emulated) + edk2 | UEFI | **Ctrl** | vitruvianos.md § Test VMs |
 | AppImage x86_64 / aarch64 | none: Xvfb here; CI on arm64 | | | **Ctrl** | below |
+
+**Each VM's folder holds a `start.sh`** that boots it detached exactly as it was set up
+(firmware, disks, `SSH_PORT`, `AUDIO=none`), so any session starts it the same way, and its
+SSH alias in `~/.ssh/config` has the VM's name. `vos-test` is VitruvianOS installed by its
+own installer onto a 20 GB disk, with a desktop that logs in by itself and passwordless sudo
+for the test account (vitruvianos.md § Test VMs); boot only the installed disk, not the
+installer image beside it.
 
 **Create a Haiku VM:** boot the official anyboot image as installer media with an empty raw
 disk beside it, install onto that disk with Installer, write the image's MBR boot code to it,
