@@ -67,16 +67,18 @@ start)
 	sleep 10; echo "started (serial log: $DIR/serial.log)" ;;
 shutdown)
 	running || { echo "not running"; exit 0; }
-	# Deskbar at 1024x768: the leaf menu, Shutdown, Power off (arm64 can't power off itself)
+	# Deskbar at 1024x768: the leaf menu, Shutdown, Power off. Since build00122 the guest
+	# powers itself off; older images stop at "safe to turn off".
 	python3 "$HERE/qmp-input.py" "$DIR/qmp.sock" click 955 12; sleep 2
 	python3 "$HERE/qmp-input.py" "$DIR/qmp.sock" move 780 124; sleep 2
 	python3 "$HERE/qmp-input.py" "$DIR/qmp.sock" move 930 125; sleep 1
 	python3 "$HERE/qmp-input.py" "$DIR/qmp.sock" click 930 125
 	for i in $(seq 20); do
-		sleep 3; hmp "screendump $DIR/.shot.ppm"; sleep 1; magick "$DIR/.shot.ppm" "$DIR/.shot.png"
+		sleep 3; running || break
+		hmp "screendump $DIR/.shot.ppm"; sleep 1; magick "$DIR/.shot.ppm" "$DIR/.shot.png"
 		sh "$HERE/ocr-find.sh" "$DIR/.shot.png" --text 2>/dev/null | grep -q 'safe to turn off' && break
 	done
-	hmp quit; for i in $(seq 20); do running || break; sleep 1; done
+	if running; then hmp quit; for i in $(seq 20); do running || break; sleep 1; done; fi
 	echo "clean" > "$DIR/.state"; echo "shut down" ;;
 stop)
 	running || { echo "not running"; exit 0; }

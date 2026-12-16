@@ -52,13 +52,12 @@ no longer use Haiku's master repository or its nightlies. Renku has all three pi
   `RenkuOS-arm64-<date>-build<NNN>.img.zst` (decompress with `zstd -d`). It's Tier 2 ("ships
   when it boots") and has no clock driver, so its clock starts in 1970. Its partition layout is
   the same as Haiku's arm64 image, so `scripts/haiku-arm64-vm.sh` installs it onto a 20 GB disk
-  (haiku-arm64.md § Test). build00090's first boot works but every later boot of the same image hangs (RenkuOS/Source#480,
-  haiku-arm64.md § Test).
+  (haiku-arm64.md § Test). The hang on every boot after the first (RenkuOS/Source#480, from
+  build00090) is fixed: build00122 boots the same image again and again.
 
       gh release view nightly -R RenkuOS/Source --json assets -q '.assets[].name' | grep arm64
 
-  On 2026-12-10 the latest is build00116 (now also as an arm64 `.iso`), and RenkuOS/Source#480 is
-  still open.
+  On 2026-12-16 the latest is build00122 (also as an arm64 `.iso`).
 
 ### Building Renku itself for arm64
 

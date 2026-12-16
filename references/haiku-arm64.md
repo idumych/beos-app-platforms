@@ -124,17 +124,14 @@ In the booted image:
 2. Installer: from the image's volume onto Test, Begin. Then "Boot sector has been written".
 3. `shutdown`, then `start` (without `install`) boots the installed disk on its own.
 
-**Open issue (build00090, 16 Nov 2026; still open on 10 Dec 2026, latest image build00116):
-only the first boot of a fresh image works.** Every
-later boot of the same image, after QEMU was stopped, hangs on the RENKUOS splash (5 of 5; the
-serial log ends at `register_domain(4, link)`, and `usb_hid` never loads, so Alt+SysRq+D can't
-reach KDL). Reported as RenkuOS/Source#480; the same pattern as build00064 on x86_64 (renku.md
-§ When it hangs). Until it's fixed, decompress a fresh copy for every boot: install the app's
-package in that first boot (`put` can't help, since it needs a clean shutdown first), and expect
-the Installer step above to fail, since the installed disk's first boot is the image's second.
-Renku arm64 ignores QEMU's ACPI power-off, so shut down from the Deskbar. For Basilisk
-52.9.0-2 the package went into `home/config/packages` of the fresh copy before its first boot,
-so that one boot was the test.
+**Fixed: later boots of the same image hung (RenkuOS/Source#480).** From build00090 until
+early December, only the first boot of a fresh image worked; every later boot hung on the
+RENKUOS splash, with the serial log ending at `register_domain(4, link)`. On build00122
+(16 Dec 2026) 7 of 7 boots of one image reached the desktop: after QEMU was killed, after a
+clean shutdown and with `virtio-net-device` added. If an older image still has to be used,
+decompress a fresh copy for every boot and install the package in that first boot. Renku
+arm64 ignores QEMU's ACPI power-off, so shut down from the Deskbar; since build00122 the
+guest then powers itself off.
 
 **Set the clock first.** The image has no clock driver and starts at 1970-01-01, so HTTPS
 fails (certificates aren't valid yet), and with it anything the app downloads. In Terminal:
