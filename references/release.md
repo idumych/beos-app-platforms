@@ -73,7 +73,7 @@ report "not found" for your runs.
    `README.md` under `## Screenshots`, one-line caption each. Bring the rest of the README to
    the standard in readme.md: the download box names this version and its packages, Status and
    Platforms say what this release's tests will show, the banner (`docs/hero.png`, redrawn from
-   `docs/hero/hero.json` with `scripts/make-banner.py`) shows this version. Commit **before** the
+   `docs/hero/hero.json` with the readme-banner skill) shows this version. Commit **before** the
    final build: the gate only accepts artifacts and evidence from HEAD, and wants 3+ screenshots
    (it also warns about a README without the banner or the version).
 6. **Final build** of every package from that HEAD into `dist/V/`; `check-artifact.sh` on each.

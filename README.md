@@ -203,7 +203,7 @@ Or, to share it with one project's collaborators, put it in that project's `.cla
 | `references/cosmoe-linux.md` | Hokku/Cosmoe: using and fixing Hokku, porting traps, the AppImage, CI, headless X11 and Wayland tests |
 | `references/media-kit.md` | Audio apps: a filter node between the mixer and the sound card, its traps, end-to-end audio tests |
 | `references/theming.md` | Window decorators, control looks, colours and fonts; add-ons built on the target; BeOS-style tabs; recreating old looks |
-| `references/readme.md` | The README every published app has (PowerSnip's is the model) and its banner: sections, drawing it, what to update at each release |
+| `references/readme.md` | The README every published app has (PowerSnip's is the model): sections, what to update at each release (the banner itself is drawn with the separate readme-banner skill) |
 | `references/folio.md` | Worked example: an app set up with the templates |
 | `references/virtualbox.md` | Legacy (VirtualBox is no longer used): kept for what carries over to QEMU, such as scancodes, screenshot cropping and the VM lock |
 | `scripts/qemu-vm.sh`, `scripts/qmp-input.py` | QEMU/KVM x86_64 VM: create, start, stop, keys, pointer, screenshots, the guest's audio to a WAV file (`QMEM`, `QACCEL`, `QEXTRA`) |
@@ -215,14 +215,12 @@ Or, to share it with one project's collaborators, put it in that project's `.cla
 | `scripts/make-hvif-icon.py` | Encode a vector app icon (HVIF) as an `.rdef` resource, with an SVG preview |
 | `scripts/ocr-find.sh`, `scripts/redactshot.py` | A screenshot as text with click positions; screenshots with private areas blacked out (`redactshot.py` still reads the screen through VirtualBox's SDK and needs porting to QEMU) |
 | `scripts/check-artifact.sh`, `scripts/release-gate.sh` | Static package checks (`.hpkg`, `.deb`, AppImage); the final yes/no for a release |
-| `scripts/make-banner.py`, `examples/beos-app-platforms.json` | The 1280×640 README banner from a small JSON file (screenshot cards, BeOS-style tabs, before/after arrows); the config of this README's own banner |
 | `scripts/make-vm.sh`, `scripts/vm.sh`, `scripts/mouse.py`, `scripts/beos-mouse.py`, `scripts/beos-terminal.sh`, `prompts/haiku-virtualbox-build-and-test.md` | Legacy, VirtualBox only: don't use. Kept until the BeOS 5 parts (the PS/2 pointer steered from screenshots, a Terminal through the Be menu) are moved to QEMU |
 | `templates/` | Copied into an app by onboarding: `haiku-app.env`, `README.md`, `Makefile`, `packaging/` (hpkg, arm64 hpkg, deb, AppImage), `vos/`, `tools/` (type check, arm64 sysroot and static libraries, V\OS SDK), `.github/workflows/` |
 
 **Requirements** for the scripts:
 - QEMU with KVM, plus `socat`;
 - ImageMagick, and Python 3 with PIL and NumPy;
-- Noto Sans and Noto Sans Mono (found through `fc-match`) for `make-banner.py`;
 - `xorg-server-xvfb`, `openbox` and `xdotool` for headless Cosmoe tests;
 - `tesseract` for `ocr-find.sh`;
 - `dpkg` for the `.deb` checks;

@@ -21,7 +21,7 @@ At the end the repo has:
     release/test-plan.md               how to exercise THIS app (below)
     .gitignore                         + the build outputs (below)
     README.md                          from templates/README.md (§ 6, references/readme.md)
-    docs/hero/hero.json, docs/hero.png the README banner (scripts/make-banner.py)
+    docs/hero/hero.json, docs/hero.png the README banner (readme-banner skill)
 
 "Unchanged" means copy the template as is. Everything app-specific goes in
 `haiku-app.env`. If a template can't handle the app, write down what is
@@ -219,10 +219,8 @@ model). An app with a README already keeps its content but gets the missing sect
 Fill in what is known now: the pitch, Where it comes from, Features that exist,
 Status and Platforms as they really stand, Building, Licence. The download box says
 nothing is released yet until the first release. Draw the banner once real
-screenshots exist (at the latest in release.md phase 5):
-`python3 $S/scripts/make-banner.py docs/hero/hero.json docs/hero.png`, after
-writing `docs/hero/hero.json` from `$S/examples/beos-app-platforms.json` or an
-app's own (`S=$HOME/.claude/skills/beos-app-platforms`).
+screenshots exist (at the latest in release.md phase 5), with the separate
+readme-banner skill.
 
 **Check the name** before the repo or package is created: search it with a
 trademark or product meaning in mind (PowerShot is a Canon camera, Power PDF a
