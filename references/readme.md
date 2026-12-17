@@ -11,9 +11,7 @@ words, and follows the same wording rules as the release notes: VitruvianOS is
 
 ## Sections, in this order
 
-1. **`# <App>`, then the banner** right under the title:
-   `![<App>: <banner title>. Screenshots of <what each card shows>](docs/hero.png)`.
-   The alt text says what the screenshots show. How to draw it: § The banner.
+1. **`# <App>`** as the title.
 2. **A one-line pitch** in bold, naming the platforms with links (Renku OS,
    Haiku, VitruvianOS, Linux through Hokku), then one short paragraph on what
    the app does, in the user's terms.
@@ -52,12 +50,7 @@ words, and follows the same wording rules as the release notes: VitruvianOS is
 12. **Licence**: the licence with a link to `LICENSE`, and the copyright line.
 
 A small app may fold sections together (Using it into Features), but keep the
-banner, the pitch, the download box, Screenshots, Status, Platforms and Licence.
-
-## The banner
-`docs/hero.png`, drawn from `docs/hero/hero.json` with real screenshots. Drawing it
-is the separate **readme-banner** skill (`~/.claude/skills/readme-banner`); if it
-isn't installed, ask the user for the banner instead of making one up.
+pitch, the download box, Screenshots, Status, Platforms and Licence.
 
 ## At each release
 
@@ -65,11 +58,10 @@ isn't installed, ask the user for the banner instead of making one up.
   this release's packages; a platform dropped from this release is dropped from
   the box too.
 - **Status and Platforms**: what this version's evidence shows, no more.
-- **Screenshots**: of this version (release.md phase 5); redraw the banner (readme-banner skill)
-  when the screenshots behind it changed.
+- **Screenshots**: of this version (release.md phase 5).
 - Commit all of it **before the final build** (the gate takes artifacts only from
   HEAD). After publishing, check the box's link opens the release and fix anything
   that changed.
 
-`release-gate.sh` prints `WARN readme …` lines (not counted as failures) when the
-README has no `docs/hero.png` banner or doesn't mention the version being released.
+`release-gate.sh` prints a `WARN readme …` line (not counted as a failure) when the
+README doesn't mention the version being released.

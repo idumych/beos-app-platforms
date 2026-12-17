@@ -4,8 +4,6 @@
      this comment. -->
 # <App>
 
-![<App>: <banner title, both lines>. Screenshots of <what each card shows>](docs/hero.png)
-
 **<One line: what it does>**, natively on
 [Renku OS](https://github.com/RenkuOS/Source) and Haiku, on
 [VitruvianOS](https://v-os.dev) (V\OS), a BeOS-like OS based on Linux, and on Linux

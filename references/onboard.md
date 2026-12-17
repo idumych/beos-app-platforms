@@ -21,7 +21,6 @@ At the end the repo has:
     release/test-plan.md               how to exercise THIS app (below)
     .gitignore                         + the build outputs (below)
     README.md                          from templates/README.md (§ 6, references/readme.md)
-    docs/hero/hero.json, docs/hero.png the README banner (readme-banner skill)
 
 "Unchanged" means copy the template as is. Everything app-specific goes in
 `haiku-app.env`. If a template can't handle the app, write down what is
@@ -208,19 +207,17 @@ give it a log line for every request it receives.
 Prove the fixture works before using it in a test: start it, poke it from
 the host (`nc`, `curl`, a small Python client), and show the log line.
 
-## 6. README and banner
+## 6. README
 
 Every published app has the README shape in references/readme.md (PowerSnip's is the
 model). An app with a README already keeps its content but gets the missing sections.
 
     [ -f README.md ] || cp $T/README.md README.md
-    mkdir -p docs/hero docs/screenshots
+    mkdir -p docs/screenshots
 
 Fill in what is known now: the pitch, Where it comes from, Features that exist,
 Status and Platforms as they really stand, Building, Licence. The download box says
-nothing is released yet until the first release. Draw the banner once real
-screenshots exist (at the latest in release.md phase 5), with the separate
-readme-banner skill.
+nothing is released yet until the first release.
 
 **Check the name** before the repo or package is created: search it with a
 trademark or product meaning in mind (PowerShot is a Canon camera, Power PDF a

@@ -378,7 +378,7 @@ resolution:
 6. Check each image before committing, and save them as
    `docs/screenshots/<platform>-<what>.png` (PIL `optimize=True`), the
    layout release.md expects. (EasyPaint predates that and uses
-   `screenshots/`.) They feed the README's gallery and its banner (readme.md).
+   `screenshots/`.) They feed the README's gallery (readme.md).
 7. **An animation (a GIF for a README or a PR)**: run QEMU with `-display sdl,show-cursor=off`
    on a private Xvfb (pick a free display: check `/tmp/.X11-unix` and `pgrep -a Xvfb`), and start
    it with `env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE SDL_VIDEODRIVER=x11 DISPLAY=:<n>`, or SDL

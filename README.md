@@ -9,7 +9,7 @@ A [Claude Code](https://claude.com/claude-code) skill (also usable from opencode
 - testing every package on the system it's for;
 - theming the system itself;
 - releasing, with a human sign-off before anything is published;
-- a README of the same shape for every app, with a banner like the one above.
+- a README of the same shape for every app.
 
 It's written as instructions an agent follows, with scripts and templates beside them, so a model (a local one included) can do this work largely unsupervised, and stop where it should.
 
@@ -203,7 +203,7 @@ Or, to share it with one project's collaborators, put it in that project's `.cla
 | `references/cosmoe-linux.md` | Hokku/Cosmoe: using and fixing Hokku, porting traps, the AppImage, CI, headless X11 and Wayland tests |
 | `references/media-kit.md` | Audio apps: a filter node between the mixer and the sound card, its traps, end-to-end audio tests |
 | `references/theming.md` | Window decorators, control looks, colours and fonts; add-ons built on the target; BeOS-style tabs; recreating old looks |
-| `references/readme.md` | The README every published app has (PowerSnip's is the model): sections, what to update at each release (the banner itself is drawn with the separate readme-banner skill) |
+| `references/readme.md` | The README every published app has (PowerSnip's is the model): sections, what to update at each release |
 | `references/folio.md` | Worked example: an app set up with the templates |
 | `references/virtualbox.md` | Legacy (VirtualBox is no longer used): kept for what carries over to QEMU, such as scancodes, screenshot cropping and the VM lock |
 | `scripts/qemu-vm.sh`, `scripts/qmp-input.py` | QEMU/KVM x86_64 VM: create, start, stop, keys, pointer, screenshots, the guest's audio to a WAV file (`QMEM`, `QACCEL`, `QEXTRA`) |
