@@ -243,6 +243,24 @@ V\OS specifics (Ctrl+key = `k:1d,<code>,<code|80>,9d`):
   VitruvianOS/Vitruvian at the installed `vos` package's commit, as on Renku (theming.md), and
   V\OS has no per-user login items, so anything Power Theme schedules at login lasts one session.
 
+## Traps seen in 0.7.0 (moving nine apps from 0.6, December 2026)
+
+- **"This application needs the X Window System" at every launch** means something in the
+  app opened an X connection (V\OS sets `DISPLAY=:0` and catches it). In VLC it was
+  libpulse, which looks for a sound server on the X display; V\OS has no PulseAudio server
+  (`pipewire-alsa` sends ALSA to PipeWire), so build without PulseAudio output. Find the
+  culprit with the app's verbose log (the line before `xcb_connection_has_error()`), not by
+  guessing from `ldd`: many plugins link libX11 without ever connecting.
+- **Add-ons that rely on their host's symbols** (an input_server filter needs
+  `BInputServerFilter`) fail to link with the SDK's `env.sh`: its
+  `--unresolved-symbols=ignore-in-shared-libs` also reports the add-on's own undefined
+  symbols. Link the add-on with `-Wl,--unresolved-symbols=ignore-all`; only the last
+  `--unresolved-symbols` counts, so `ignore-in-object-files` brings libbe's system symbols
+  back as errors. Check on V\OS that the host maps it (`grep Filter /proc/<pid>/maps`).
+- **`GLView.h` includes `GL/gl.h`**, which the 0.7 SDK doesn't carry: an app using BGLView
+  needs `libgl-dev libegl-dev` in `DEB_APT_EXTRA` (the patched 0.6 SDK supplied them).
+- On 0.7 `BInputServerFilter` is also exported by `libtracker.so`, not only input_server.
+
 ## Traps seen in 0.7.0 (PowerPlay)
 
 - **Upgrading `vos` in a running VM stops the desktop** partway through, and the screen goes to a
