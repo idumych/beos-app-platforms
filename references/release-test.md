@@ -143,8 +143,13 @@ that task is stopped, leaving the disk dirty. Judge a boot by screenshots (OCR f
 "Deskbar"), not by a line in the serial log, and watch long waits with a monitor that reports
 stalls. A black screenshot is usually the screen blanker: move the pointer first.
 
-**Shut down** from inside (installed packages are kept): `ssh haiku-b6-test 'sync; shutdown'`,
-`ssh vos-test 'sudo poweroff'`, `haiku-arm64-vm.sh shutdown`; pull the plug only after 2 minutes.
+**Shut down** from inside (installed packages are kept): `ssh vos-test 'sudo poweroff'`,
+`haiku-arm64-vm.sh shutdown`, `ssh <renku-vm> shutdown`; pull the plug only after 2 minutes.
+**Not on Haiku R1/beta6:** `shutdown` there panics in the kernel debugger every time ("bound endpoint
+… not in hash!" in sshd's `close`: R1/beta6 lacks "tcp: _Spawn() resets local address", which Renku
+has since Oct 2026), so the VM looks hung. Use `ssh haiku-b6-test sync` and then
+`DIR=~/VMs/haiku-b6-test sh $P/qemu-vm.sh stop`. If `serial.log` ends in `kdebug>`, that's this
+panic: stop the VM the same way.
 
 ## Haiku R1/beta6 (`haiku-b6-test`)
 

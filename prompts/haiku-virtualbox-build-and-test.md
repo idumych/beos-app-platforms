@@ -235,7 +235,7 @@ To quit the app: Alt+Q (`k:38,10,90,b8`), or `ssh haiku-vm 'hey <App> quit'`. `h
 scp 'haiku-vm:build/*.hpkg' "$REPO"/    # if a package was built
 ```
 
-Leave the VM running unless the user says otherwise. To shut it down cleanly: `ssh haiku-vm 'sync; shutdown'`.
+Leave the VM running unless the user says otherwise. To shut it down cleanly: `ssh haiku-vm 'sync; shutdown'`, except on Haiku R1/beta6, where `shutdown` over SSH panics in the kernel debugger: `ssh haiku-vm sync`, then power the VM off (release-test.md § Shut down).
 
 ## 11. Report (use exactly this structure)
 
