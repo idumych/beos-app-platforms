@@ -32,7 +32,7 @@ deb)
 	chk name "basename '$FILE' | grep -qxE '${APP_CMD}_${V}_(amd64|arm64).deb'" "file name is not ${APP_CMD}_${V}_amd64.deb or _arm64.deb"
 	I=$(dpkg-deb -I "$FILE")
 	chk version "echo \"\$I\" | grep -qx ' Version: $V'" "control Version is not $V"
-	chk depends-vos "echo \"\$I\" | grep -q 'Depends: vos (>= '" "no vos dependency"
+	chk depends-vos "echo \"\$I\" | grep -qE 'Depends: vos \\(>= [0-9]+\\.[0-9]+\\.[0-9]+\\)'" "no vos dependency, or it names a nightly (vos >= 0.7.0+gitN): require the release, vos (>= 0.7.0)"
 	dpkg-deb -x "$FILE" "$TMP/root"
 	dpkg-deb -e "$FILE" "$TMP/ctl"
 	B="$TMP/root/system/apps/$APP_NAME"

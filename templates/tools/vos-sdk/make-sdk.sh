@@ -14,31 +14,39 @@
 set -eu
 
 VOS_VERSION=0.7.0
-# The repo's stable-nightly build of the 0.7.0 tag (commit 5902691). The repo has no release
-# suite, so the debs are pinned by hash.
-# shortcut: fails once the repo prunes this build; then pin the newest build of the tag.
-VOS_DEB=0.7.0+git250.5902691-1
-POOL=https://repo.v-os.dev/pool/main/v
+# The repo has no release suite, only nightlies, and it keeps one build of each package,
+# so take whichever 0.7.x build its index has now, checked against the index's SHA-256.
+# The .deb still requires only vos (>= 0.7.0) (build-deb.sh): the release test on 0.7.0's
+# own image catches a symbol that only newer builds have.
+REPO=https://repo.v-os.dev
 WORK=$(mkdir -p "${1:-.vos-sdk}" && cd "${1:-.vos-sdk}" && pwd)
 SDK=$WORK/sdk
 
 case "$(uname -m)" in
-	x86_64) ARCH=amd64; SUMS="
-5b7ec51e49377e220cde54106d64780ad605249d92f1496fbd195c5909c08042 vos
-901b37f5cecd82a23fced8c72338d94b5568d275da676f85305cf68567c38642 vos-dev
-eb66ded3aaa2d2e9d4b483a7ddc5100b4ad154c87c7a5c66f82afb9fd158022b vos-buildtools" ;;
-	aarch64) ARCH=arm64; SUMS="
-53b3dbafff0dced0f016a2e5f0e0b25417668a580ab6cd1b0534943936fd5de0 vos
-a0839c8ea2c502ea34a7592349beed995f7fff1eceae31ba11c0f5acb32dc8b3 vos-dev
-c3e390877b2f19a7f7e3c2be07b3cc7f443d623ea604ab4e9063102da2b74088 vos-buildtools" ;;
+	x86_64) ARCH=amd64 ;;
+	aarch64) ARCH=arm64 ;;
 	*) echo "make-sdk: unsupported architecture $(uname -m)" >&2; exit 1 ;;
 esac
 
+# "sha256 pool-path version" for vos, vos-dev and vos-buildtools
+SUMS=$(curl -fsSL "$REPO/dists/stable-nightly/main/binary-$ARCH/Packages.gz" | gunzip |
+	awk -v RS= -F'\n' -v want="${VOS_VERSION%.*}." '
+	{ p = f = v = h = ""
+	  for (i = 1; i <= NF; i++) {
+		if ($i ~ /^Package: /) p = substr($i, 10)
+		if ($i ~ /^Filename: /) f = substr($i, 11)
+		if ($i ~ /^Version: /) v = substr($i, 10)
+		if ($i ~ /^SHA256: /) h = substr($i, 9) }
+	  if (p ~ /^vos(-dev|-buildtools)?$/ && index(v, want) == 1) print h, f, v }')
+[ "$(echo "$SUMS" | grep -c .)" = 3 ] && [ "$(echo "$SUMS" | cut -d' ' -f3 | sort -u | wc -l)" = 1 ] || {
+	echo "make-sdk: no single $VOS_VERSION build of vos, vos-dev and vos-buildtools in the index:" >&2
+	echo "$SUMS" >&2; exit 1; }
+VOS_DEB=$(echo "$SUMS" | head -1 | cut -d' ' -f3)
+
 rm -rf "$SDK" "$WORK/root"; mkdir -p "$WORK/debs" "$WORK/root" "$SDK/lib" "$SDK/bin"
-echo "$SUMS" | while read -r sum pkg; do
-	[ -n "$pkg" ] || continue
-	deb=$WORK/debs/${pkg}_${VOS_DEB}_$ARCH.deb
-	[ -f "$deb" ] || curl -fsSL -o "$deb" "$POOL/$pkg/${pkg}_${VOS_DEB}_$ARCH.deb"
+echo "$SUMS" | while read -r sum path version; do
+	deb=$WORK/debs/${path##*/}
+	[ -f "$deb" ] || curl -fsSL -o "$deb" "$REPO/$path"
 	echo "$sum  $deb" | sha256sum -c --quiet
 	dpkg-deb -x "$deb" "$WORK/root"
 done
@@ -78,5 +86,5 @@ export LDFLAGS="-L$SDK/lib -Wl,-rpath-link=$SDK/lib -Wl,--unresolved-symbols=ign
 export VOS_VERSION=$VOS_VERSION
 export VOS_PRIVATE=$SDK/include/private
 EOF
-echo "VitruvianOS $VOS_VERSION SDK ($ARCH) in $SDK"
+echo "VitruvianOS $VOS_VERSION SDK ($ARCH, build $VOS_DEB) in $SDK"
 echo "Use it with:   . $SDK/env.sh && make deb"
