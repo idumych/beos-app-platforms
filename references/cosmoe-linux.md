@@ -129,6 +129,17 @@ make COSMOE_ROOT=<stage>/usr && LD_LIBRARY_PATH=<stage>/usr/lib ./App
 
 **CI:** `templates/.github/workflows/appimage.yml` builds natively on `ubuntu-24.04` (x86_64) and `ubuntu-24.04-arm` (aarch64); `build-appimage.sh` picks linuxdeploy/appimagetool for `uname -m`. Each job caches its Hokku stage (keyed on the commit the branch points at and the arch), starts the AppImage under X11 (`x11-smoke.sh`: Xvfb + Openbox) and Wayland (`wayland-smoke.sh`), uploads `AppImage-<arch>` and `smoke-<arch>`, and on `v*` tags attaches each AppImage only if that file isn't attached yet.
 
+**The AppImage runtime's squashfuse aborts on some attribute misses.** The type2-runtime (through
+at least `fedfad5`, its newest) is built with squashfuse 0.5.2, whose `sqfs_xattr_lookup` compares
+names with `&&` instead of `||`: asking a node for a `user.*` attribute it doesn't have, when it
+has a longer one, overflows a heap buffer, and the runtime's hardened allocator aborts. The mount
+dies ("Transport endpoint is not connected") and the app dies with SIGBUS shortly after. Hokku's
+bundled MIME database has such nodes (every entry has `COSMOE:ATTR_TYPES`), so opening a folder or
+link crashed every Hokku AppImage until Hokku `0f5fd3c0` (reads an attribute only when
+`listxattr` names it). Fixed upstream in squashfuse 0.6.2 (vasi/squashfuse#149); no runtime ships
+it yet. Reproduce with `getfattr -n user.META:PREF_APP <mount>/usr/share/cosmoe/mime_db/application`
+on an `--appimage-mount`. A crash only in the mounted AppImage, never extracted, points here.
+
 ## Headless testing (no VM needed)
 
 The host needs `xorg-server-xvfb`, `openbox`, `xdotool` and ImageMagick.

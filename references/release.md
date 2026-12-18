@@ -189,7 +189,8 @@ Keep the README's platform table in step with "Tested".
 
     git tag -a "v$V" -m "$APP_NAME $V" && git push origin "v$V"
     gh release create "v$V" $D/${APP_CMD}_${V}-${REVISION}_amd64.deb $D/${APP_CMD}_${V}-${REVISION}_arm64.deb \
-    	$D/${APP_CMD}-${V}-${REVISION}-x86_64.hpkg $D/${APP_NAME}-${V}-x86_64.AppImage \
+    	$D/${APP_CMD}-${V}-${REVISION}-x86_64.hpkg $D/${APP_CMD}-${V}-${REVISION}-arm64.hpkg \
+    	$D/${APP_NAME}-${V}-x86_64.AppImage \
     	$D/${APP_NAME}-${V}-aarch64.AppImage \
     	$D/SHA256SUMS --title "$APP_NAME $V" --notes-file $D/release-notes.md --verify-tag
 

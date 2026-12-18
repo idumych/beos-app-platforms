@@ -8,6 +8,7 @@
 #   start [install]     (QEXTRA= adds QEMU options, e.g. a sound card) boot headless (UEFI, virt, 4 cores, 3 GB) and wait for the desktop;
 #                       "install" boots the image with disk.img attached, to run Installer
 #   shutdown            Deskbar > Shutdown > Power off, wait for "safe to turn off", then stop
+#                       (not after `start install`: use the Installer's Restart, then stop)
 #   stop                pull the plug (leaves BFS's journal dirty: see put)
 #   shot NAME           screenshot to NAME.png (1024x768)
 #   move|click|dclick|rclick X Y    absolute pointer (usb-tablet, QMP)
@@ -54,6 +55,8 @@ start)
 	[ "${1:-}" = install ] && EXTRA="-drive file=nightly.img,if=none,format=raw,id=hd1 -device virtio-blk-device,drive=hd1"
 	: > "$DIR/serial.log"
 	echo "running" > "$DIR/.state"
+	# install mode runs the image's Installer, with no Deskbar for `shutdown` to use
+	echo "${1:-}" > "$DIR/.mode"
 	( cd "$DIR" && setsid qemu-system-aarch64 -M virt -cpu cortex-a72 -smp 4 -m 3072 \
 		-drive if=pflash,format=raw,file=efi.fd,readonly=on -drive if=pflash,format=raw,file=vars.fd \
 		-device ramfb -device qemu-xhci -device usb-kbd -device usb-tablet $EXTRA ${QEXTRA:-} \
@@ -67,6 +70,9 @@ start)
 	sleep 10; echo "started (serial log: $DIR/serial.log)" ;;
 shutdown)
 	running || { echo "not running"; exit 0; }
+	# Without a Deskbar the clicks below miss, QEMU gets killed with the install still in the
+	# block cache, and the new volume comes back empty: leave through the Installer instead
+	[ "$(cat "$DIR/.mode" 2>/dev/null)" = install ] && { echo "haiku-arm64-vm: install mode has no Deskbar: click the Installer's Restart (it writes the disk), wait for the boot loader, then stop" >&2; exit 1; }
 	# Deskbar at 1024x768: the leaf menu, Shutdown, Power off. Since build00122 the guest
 	# powers itself off; older images stop at "safe to turn off".
 	python3 "$HERE/qmp-input.py" "$DIR/qmp.sock" click 955 12; sleep 2

@@ -26,6 +26,12 @@ pass=0 fail=0
 ok()  { echo "PASS $1"; pass=$((pass + 1)); }
 bad() { echo "FAIL $1: $2"; fail=$((fail + 1)); }
 field() { sed -n "s/^$2: *//p" "$1" 2>/dev/null | head -1; }
+# a .deb's control field, with ar and tar where the host has no dpkg-deb (Arch, Fedora)
+deb_field() {
+	if command -v dpkg-deb >/dev/null; then dpkg-deb -f "$1" "$2" 2>/dev/null; return; fi
+	local t f; t=$(mktemp -d); f=$(realpath "$1"); (cd "$t" && ar x "$f" 2>/dev/null && tar -xOf control.tar.* ./control 2>/dev/null) \
+		| sed -n "s/^$2: *//p"; rm -rf "$t"
+}
 art() { case $1 in haiku) echo $HPKG ;; vos) echo $DEB ;; linux) echo $APPIMG ;; esac; }
 
 HEAD=$(git rev-parse HEAD)
@@ -177,7 +183,7 @@ if has vos; then
 	if [ ! -s "$D/$DEB_ARM64" ]; then bad "vos-arm64 artifact" "$D/$DEB_ARM64 missing (deb.yml builds amd64 and arm64)"
 	else
 		ok "vos-arm64 artifact"
-		[ "$(dpkg-deb -f "$D/$DEB_ARM64" Architecture 2>/dev/null)" = arm64 ] && ok "vos-arm64 architecture" \
+		[ "$(deb_field "$D/$DEB_ARM64" Architecture)" = arm64 ] && ok "vos-arm64 architecture" \
 			|| bad "vos-arm64 architecture" "control file does not say arm64"
 		[ "$(field "$f" sha256)" = "$(sha256sum "$D/$DEB_ARM64" | cut -d' ' -f1)" ] && ok "vos-arm64 sha256" \
 			|| bad "vos-arm64 sha256" "$f missing or for a different file than $D/$DEB_ARM64"

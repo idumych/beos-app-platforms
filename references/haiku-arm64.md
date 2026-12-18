@@ -122,7 +122,16 @@ In the booted image:
 1. DriveSetup: `virtio_block/0/1` (the 20 GB disk's "Unknown (Be File System)"), Partition >
    Format > Be File System, named e.g. "Test" (not the image's own volume name).
 2. Installer: from the image's volume onto Test, Begin. Then "Boot sector has been written".
-3. `shutdown`, then `start` (without `install`) boots the installed disk on its own.
+3. Click the Installer's **Restart** and `stop` QEMU once the boot loader shows (the serial log
+   prints it again). Restart writes the disk; `shutdown` refuses in install mode, since there's no
+   Deskbar to click: it used to pull the plug, and the new volume came back empty (PowerPlay
+   0.3.0). Check from the host before booting: `bfs_shell` on a copy of partition 2 lists
+   `system/packages`.
+4. `start` (without `install`) boots the installed disk on its own.
+
+**Don't boot an image twice for installing.** build00123 (17 Dec 2026) crashed on its second
+`start install` with "Synchronous Exception" before the boot loader. `create` again from the
+downloaded `.img` (fresh `nightly.img` and blank disk), and that boot worked.
 
 **Fixed: later boots of the same image hung (RenkuOS/Source#480).** From build00090 until
 early December, only the first boot of a fresh image worked; every later boot hung on the
@@ -181,6 +190,9 @@ Then for each package:
 - It's emulated (TCG): Haiku's nightly booted in about a minute (`start` waits for the
   input_server's screen_saver line), and each action takes a few seconds.
 - Copy logs out with `bfs_shell` after `shutdown` (partition 2 starts at sector 73728).
+- **In a guest script, `ps | grep /boot/system/apps/App` finds itself:** Haiku's `ps` lists
+  grep with its arguments. Use `grep '[/]boot/system/apps/App'`, or check the Deskbar's team list
+  in a screenshot.
 
 Run the same feature checks as on x86_64, or say why one can't run (e.g. no browser). Write
 `dist/V/evidence/haiku-arm64.txt`. The release notes say it ran on Renku's arm64 image in QEMU,

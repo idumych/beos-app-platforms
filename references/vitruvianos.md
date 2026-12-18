@@ -241,3 +241,10 @@ V\OS specifics (Ctrl+key = `k:1d,<code>,<code|80>,9d`):
 - **Power Theme's add-ons on V\OS** are built against app_server headers fetched from
   VitruvianOS/Vitruvian at the installed `vos` package's commit, as on Renku (theming.md), and
   V\OS has no per-user login items, so anything Power Theme schedules at login lasts one session.
+
+## Traps seen in 0.7.0 (PowerPlay)
+
+- **Upgrading `vos` in a running VM stops the desktop** partway through, and the screen goes to a
+  text cursor while dpkg is still configuring (initramfs triggers take minutes emulated). Wait
+  until `apt-get` has exited, reboot, and test only after the desktop is back (`pgrep -x Deskbar`)
+  and has settled: one arm64 run a minute after boot shot the splash instead of the app's window.
