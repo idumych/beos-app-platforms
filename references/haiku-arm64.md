@@ -1,6 +1,6 @@
 # Renku OS arm64 `.hpkg`
 
-arm64 builds target **Renku OS**, not Haiku. There's no Haiku R1/beta6 arm64 release, and arm64
+arm64 builds target **Renku OS**, not Haiku. Haiku has no arm64 release, and arm64
 builds no longer use Haiku's master repository or nightlies. Renku has an arm64 system repository
 (`haiku`, `haiku_devel`), an arm64 ports repository and an arm64 image for QEMU (renku.md
 § arm64). The app is cross-built on Linux against Renku's packages and tested on Renku arm64 in

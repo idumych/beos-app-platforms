@@ -111,7 +111,7 @@ start the app with those arguments; a template that doesn't fit an app gets an o
 this, in the skill, rather than a forked copy in the app.
 
 Haiku licence names must match a file in `/boot/system/data/licenses` on
-the Haiku VM (`ssh haiku-b6-test ls /boot/system/data/licenses`), e.g.
+the Renku VM (`ssh renku-test ls /boot/system/data/licenses`), e.g.
 `GNU GPL v3`, `MIT`. If none matches, the package must ship the licence
 text under that name. `package create` reports the problem.
 

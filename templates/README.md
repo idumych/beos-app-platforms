@@ -5,7 +5,7 @@
 # <App>
 
 **<One line: what it does>**, natively on
-[Renku OS](https://github.com/RenkuOS/Source) and Haiku, on
+[Renku OS](https://github.com/RenkuOS/Source) (a fork of Haiku), on
 [VitruvianOS](https://v-os.dev) (V\OS), a BeOS-like OS based on Linux, and on Linux
 through [Hokku](https://github.com/idumych/hokku).
 
@@ -13,8 +13,8 @@ through [Hokku](https://github.com/idumych/hokku).
 does with it.>
 
 > **[Download <App> <V>](https://github.com/<owner>/<repo>/releases/tag/v<V>)** for
-> Renku OS and Haiku (x86_64, plus arm64 for Renku), VitruvianOS (amd64, arm64) and Linux (x86_64, aarch64).
-> Renku/Haiku: `pkgman install ./<cmd>-<V>-1-x86_64.hpkg` ·
+> Renku OS (x86_64, arm64), VitruvianOS (amd64, arm64) and Linux (x86_64, aarch64).
+> Renku: `pkgman install ./<cmd>-<V>-1-x86_64.hpkg` ·
 > VitruvianOS: `sudo apt install ./<cmd>_<V>-1_amd64.deb` (or `_arm64.deb`) ·
 > Linux: `chmod +x <App>-<V>-x86_64.AppImage && ./<App>-<V>-x86_64.AppImage`.
 > <Any one-time step after installing.> [Status](#status) says what has been tested.
@@ -61,7 +61,6 @@ Taken on <system and version> in a VM<, and … on …>.
 |---|---|
 | Renku OS x86_64 | <…> |
 | Renku OS arm64 | <…> |
-| Haiku R1/beta6 x86_64 | <…> |
 | VitruvianOS 0.7, amd64 and arm64 | <…> |
 | Linux (through Hokku), x86_64 and aarch64 | <…> |
 
@@ -80,7 +79,7 @@ for platform bugs.>
 
 ## Building
 
-On Haiku or Renku, with `gcc`, `make` and `haiku_devel` installed:
+On Renku OS (or Haiku), with `gcc`, `make` and `haiku_devel` installed:
 
     make            # ./<App>
     make test       # unit tests of the portable core (any OS)

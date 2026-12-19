@@ -11,10 +11,10 @@ Run `VBoxManage list vms` and `list runningvms` before doing anything. Only driv
 | VM | Image | Notes |
 |---|---|---|
 | `<app>-renku` | Renku nightly ISO | BIOS, 1024×768 |
-| `<app>-haiku` | Haiku R1/beta6 anyboot (+ a work disk) | SSH on 127.0.0.1:2222; gcc, make, haiku_devel; builds the hpkg |
+| `<app>-haiku` | Haiku R1/beta6 anyboot (+ a work disk) | SSH on 127.0.0.1:2222; gcc, make, haiku_devel; built the hpkg until Dec 2026 (no longer a target) |
 | `<app>-vos` | VitruvianOS raw image | UEFI, 1280×800, live user `vos-live` |
 
-Releases use two shared VMs, `haiku-b6-test` and `vos-test` (release-test.md § Test VMs). Keep the machine-specific list (names, SSH aliases, keys, what's installed) in project memory or notes, not in this skill.
+Releases use two shared VMs, `renku-test` (Renku OS x86_64) and `vos-test` (release-test.md § Test VMs). Keep the machine-specific list (names, SSH aliases, keys, what's installed) in project memory or notes, not in this skill.
 
 ## Create a VM
 

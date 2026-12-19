@@ -100,7 +100,15 @@ for p in $PLATFORMS; do
 done
 
 if has haiku; then
-	field "$E/haiku.txt" os | grep -q 'hrev59866' && ok "haiku os" || bad "haiku os" "os: line does not show Haiku R1/beta6 (hrev59866)"
+	# The x86_64 .hpkg is tested on Renku OS x86_64 (Haiku R1/beta6 is no longer a target,
+	# 2026-12-18). os: is the VM's `uname -a`, e.g. "Haiku shredder R1~beta6+development
+	# hrev60107+570 Nov  5 2026 19:01 x86_64 x86_64 Haiku". Renku still calls itself Haiku
+	# R1~beta6, so tell it by its revision: Renku's hrev numbers are 60000 or more (Haiku
+	# R1/beta6 is hrev59866), and the line must name x86_64.
+	os=$(field "$E/haiku.txt" os)
+	hrev=$(echo "$os" | sed -n 's/.*hrev\([0-9][0-9]*\).*/\1/p')
+	if [ "${hrev:-0}" -ge 60000 ] && echo "$os" | grep -qw x86_64; then ok "haiku os"
+	else bad "haiku os" "os: line does not show Renku OS x86_64 (hrev 60000 or later, x86_64): '$os'"; fi
 fi
 
 if has linux; then

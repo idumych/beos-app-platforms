@@ -1,3 +1,5 @@
+> **Note (2026-12-18):** Haiku R1/beta6 is no longer a build or test target; build and test on Renku OS x86_64 instead (SKILL.md, release.md).
+
 # Task: build a Haiku app inside a VirtualBox VM and test it with the VirtualBox SDK
 
 You are working on a Linux host. You will build a C++ app written against the Haiku (BeOS) API inside a Haiku VM running in VirtualBox, then test it by controlling the VM from the host: typing, clicking and taking screenshots. Follow the steps in order. After every step, check the "Expect" line. If the result is different, try the "If it fails" advice once. If it still fails, **stop and report** what you saw. Don't improvise around problems.

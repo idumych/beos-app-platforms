@@ -2,10 +2,11 @@
 # build-hpkg.sh — builds <cmd>-<version>-<revision>-<arch>.hpkg on Haiku.
 # Generic beos-app-platforms template: everything app-specific comes from haiku-app.env.
 #
-#   sh packaging/build-hpkg.sh        (from the project root, on Haiku R1/beta6)
+#   sh packaging/build-hpkg.sh        (from the project root, on Renku OS x86_64)
 #
-# Build it on Haiku R1/beta6: the package requires haiku >= r1~beta6, and a
-# binary built against newer system libraries may not load on older ones.
+# Build it on Renku OS x86_64, the system it is tested on. The package
+# requires haiku >= r1~beta6 (Renku still names its system package that way),
+# so it may also install on Haiku, but it isn't tested there.
 set -eu
 cd "$(dirname "$0")/.."
 ROOT=$(pwd)

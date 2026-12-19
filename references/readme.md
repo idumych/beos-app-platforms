@@ -36,7 +36,7 @@ words, and follows the same wording rules as the release notes: VitruvianOS is
    this version, from `docs/screenshots/`, cropped to the window, nothing private.
 7. **Status**: a table, one row per part, with what was tested where ("Works on
    Renku: … tested, saved files checked pixel by pixel"; "Builds; not yet tested on
-   Haiku R1/beta6"). Then **Known limits** and, for a port, **where it differs from
+   Renku OS arm64"). Then **Known limits** and, for a port, **where it differs from
    the original**. Keep it in step with the release notes' "Tested" section.
 8. **Platforms**: a table, one row per platform, with its state, including the
    ones not done yet and why ("Linux: later; capturing needs its own code there").

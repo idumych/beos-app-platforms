@@ -66,7 +66,7 @@ for pair in ${HPKG_EXTRA_FILES:-}; do
 	cp "$from" "$PKG/$to"
 done
 
-# 3. .PackageInfo: haiku >= r1~beta6 is satisfied by the arm64 nightlies
+# 3. .PackageInfo: haiku >= r1~beta6 is satisfied by Renku's arm64 nightlies
 #    (r1~beta6_hrevNNNNN) and keeps the file the same as the x86_64 one
 DESC=$(sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e '2,$s/^/\t/' "$DESCRIPTION_FILE")
 REQ=""

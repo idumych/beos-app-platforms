@@ -32,8 +32,8 @@ Every release ships six packages, each tested where it runs:
 
 | Platform | Package | Built | Tested |
 |---|---|---|---|
-| [Haiku](https://www.haiku-os.org) R1/beta6 and [Renku OS](https://github.com/RenkuOS/Source) (a Haiku fork), x86_64 | `.hpkg`. One package installs on both: Renku still calls its system package `haiku r1~beta6` | In a Haiku R1/beta6 VM, or on a GitHub runner | In a QEMU VM: installed, the installed file's checksum compared with the artifact's, launched, driven, read back from disk |
-| Renku OS, arm64 | `.hpkg`. Libraries Renku arm64 lacks are cross-built and linked in statically, or bundled with the app | Cross-built on Linux against a sysroot made from Renku's arm64 packages. Haiku has no R1/beta6 arm64 release | On Renku's arm64 nightly in QEMU, installed onto a 20 GB disk |
+| [Renku OS](https://github.com/RenkuOS/Source) (a [Haiku](https://www.haiku-os.org) fork), x86_64 | `.hpkg`. Renku still calls its system package `haiku r1~beta6`, so it may also install on Haiku, but isn't tested there | In a Renku OS x86_64 VM (QEMU/KVM) | On Renku OS x86_64 in QEMU/KVM: installed, the installed file's checksum compared with the artifact's, launched, driven, read back from disk |
+| Renku OS, arm64 | `.hpkg`. Libraries Renku arm64 lacks are cross-built and linked in statically, or bundled with the app | Cross-built on Linux against a sysroot made from Renku's arm64 packages. Haiku has no arm64 release | On Renku's arm64 nightly in QEMU, installed onto a 20 GB disk |
 | Linux, through [Hokku](https://github.com/idumych/hokku) (a fork of [Cosmoe](https://github.com/haydentech/cosmoe)) | AppImage, x86_64 and aarch64, with both the X11 and the Wayland backend | Natively per architecture in GitHub CI, on the oldest supported distro | Full test under Xvfb. Started under X11 and headless Wayland (sway) on both architectures in CI |
 | [VitruvianOS](https://v-os.dev) (V\OS, a BeOS-like OS based on Linux) | `.deb`, amd64 and arm64 | Natively per architecture in GitHub CI, in `debian:trixie`, against a link-time V\OS SDK | On V\OS in QEMU, installed onto a 20 GB disk: amd64 under KVM, arm64 emulated |
 
@@ -197,7 +197,7 @@ Or, to share it with one project's collaborators, put it in that project's `.cla
 | `references/porting.md` | Porting to the native BeAPI: the existing-port check, reference screenshots, API traps, porting from a decompiled BeOS binary, icons, tests through `hey` and script hooks |
 | `references/beos.md` | BeOS 5 as the reference for a BeOS app's port: installing it, the video mode, files in on a CD image, driving it without SSH, measuring the port against it; ZETA 1.21 as a reference for its looks |
 | `references/hig.md` | The Haiku Human Interface Guidelines as a checklist: menus, shortcuts, wording, alerts, windows, settings, controls, icons |
-| `references/renku.md` | Renku OS and Haiku guests: Renku's repositories (Renku only), QEMU VMs on a 20 GB disk, the boot hang, SSH, building on Renku, the `.hpkg`, CI builds, building Renku itself for arm64, bug reports |
+| `references/renku.md` | Renku OS and Haiku guests: Renku's repositories (Renku only), QEMU VMs on a 20 GB disk, the boot hang, SSH, building on Renku, the `.hpkg`, old CI builds on Haiku, building Renku itself for arm64, bug reports |
 | `references/haiku-arm64.md` | The Renku arm64 `.hpkg`: cross toolchain, sysroot, static and bundled libraries, big UXP apps, what arm64 lacks, the QEMU test machine |
 | `references/vitruvianos.md` | VitruvianOS: amd64/arm64 SDK and CI, `.deb` packaging and attributes, the About window, Deskbar tray items, QEMU test VMs, traps |
 | `references/cosmoe-linux.md` | Hokku/Cosmoe: using and fixing Hokku, porting traps, the AppImage, CI, headless X11 and Wayland tests |

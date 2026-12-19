@@ -23,8 +23,9 @@ if [ ! -d "$CACHE/haiku/headers/os" ]; then
 		headers/config headers/build/config_headers headers/libs \
 		headers/private/interface
 fi
-# headers/private/interface: R1/beta6 has some public-to-be classes there
-# (BAboutWindow), so apps include <private/interface/...> for beta6.
+# headers/private/interface: Renku OS (like Haiku R1/beta6) has some
+# public-to-be classes there (BAboutWindow), so apps include
+# <private/interface/...> for it.
 if [ ! -d "$CACHE/haiku/headers/private/interface" ]; then
 	git -C "$CACHE/haiku" sparse-checkout add headers/private/interface
 fi

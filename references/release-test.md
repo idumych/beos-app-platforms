@@ -103,7 +103,7 @@ key, ports, which VMs exist) in your local notes or memory, not in this skill.
 
 | Artifact | VM | How it runs | Firmware, screen | Command key | Reference |
 |---|---|---|---|---|---|
-| `.hpkg` x86_64 | `haiku-b6-test`: Haiku R1/beta6 | `qemu-vm.sh` (KVM), SSH | BIOS, 1024×768 | **Alt** | below |
+| `.hpkg` x86_64 | `renku-test`: Renku OS x86_64 | `qemu-vm.sh` (KVM), SSH | BIOS, 1280×800 | **Alt** | below |
 | `.hpkg` arm64 | Renku OS arm64 nightly | `haiku-arm64-vm.sh` (emulated), desktop only | UEFI, 1024×768 | **Alt** | haiku-arm64.md § Test |
 | `.deb` amd64 | `vos-test`: VitruvianOS 0.7.0 | QEMU/KVM + OVMF, SSH | UEFI, 1280×800 | **Ctrl** | vitruvianos.md § Test VMs |
 | `.deb` arm64 | `vos-arm64`: VitruvianOS | QEMU virt (emulated) + edk2 | UEFI | **Ctrl** | vitruvianos.md § Test VMs |
@@ -116,16 +116,18 @@ own installer onto a 20 GB disk, with a desktop that logs in by itself and passw
 for the test account (vitruvianos.md § Test VMs); boot only the installed disk, not the
 installer image beside it.
 
-**Create a Haiku VM:** boot the official anyboot image as installer media with an empty raw
-disk beside it, install onto that disk with Installer, write the image's MBR boot code to it,
-then set up SSH (renku.md § SSH) and `pkgman install -y gcc make haiku_devel`. SSH aliases in
+**Create a Renku VM:** from a Renku OS x86_64 nightly ISO, put the system on a 20 GB disk
+(renku.md § Make a test VM), then set up SSH (renku.md § SSH) and
+`pkgman install -y gcc make haiku_devel` (renku.md § Build an hpkg, if `haiku_devel` lags the
+image). Haiku R1/beta6 is no longer a build or test target (2026-12-18): don't make or use a
+Haiku VM for releases. SSH aliases in
 `~/.ssh/config`: `HostName 127.0.0.1`, the port, the user, `IdentityFile <key>`,
 `IdentitiesOnly yes`, `StrictHostKeyChecking accept-new`,
 `UserKnownHostsFile ~/.ssh/known_hosts_testvms`.
 
 **Use VMs that are yours.** Several sessions release apps at once, and the names in this
-file (`haiku-b6-test`, `vos-test`) and the scripts' defaults may be another session's VM:
-`check-artifact.sh hpkg FILE <your-vm>` (its default host is `haiku-b6-test`), `DIR=` on every
+file (`renku-test`, `vos-test`) and the scripts' defaults may be another session's VM:
+`check-artifact.sh hpkg FILE <your-vm>` (it has no default host), `DIR=` on every
 `qemu-vm.sh` and `haiku-arm64-vm.sh` call (the arm64 script otherwise boots `~/VMs/haiku-arm64`),
 and your own `SSH_PORT`. A reflink copy of a powered-off VM (`cp --reflink`) is a quick way to
 get one, when the user agrees. Under Xvfb, start your own display and its Openbox (wait for
@@ -145,34 +147,34 @@ stalls. A black screenshot is usually the screen blanker: move the pointer first
 
 **Shut down** from inside (installed packages are kept): `ssh vos-test 'sudo poweroff'`,
 `haiku-arm64-vm.sh shutdown`, `ssh <renku-vm> shutdown`; pull the plug only after 2 minutes.
-**Not on Haiku R1/beta6:** `shutdown` there panics in the kernel debugger every time ("bound endpoint
+**Not on Haiku R1/beta6** (an old VM): `shutdown` there panics in the kernel debugger every time ("bound endpoint
 … not in hash!" in sshd's `close`: R1/beta6 lacks "tcp: _Spawn() resets local address", which Renku
-has since Oct 2026), so the VM looks hung. Use `ssh haiku-b6-test sync` and then
-`DIR=~/VMs/haiku-b6-test sh $P/qemu-vm.sh stop`. If `serial.log` ends in `kdebug>`, that's this
+has since Oct 2026), so the VM looks hung. Use `ssh <vm> sync` and then
+`DIR=~/VMs/<vm> sh $P/qemu-vm.sh stop`. If `serial.log` ends in `kdebug>`, that's this
 panic: stop the VM the same way.
 
-## Haiku R1/beta6 (`haiku-b6-test`)
+## Renku OS x86_64 (`renku-test`)
 
     F=${APP_CMD}-${V}-${REVISION}-x86_64.hpkg
-    ssh haiku-b6-test 'uname -a'                                       # -> os:
-    ssh haiku-b6-test "pkgman uninstall -y $APP_CMD" 2>&1 | tail -1    # "not installed" is fine
+    ssh renku-test 'uname -a'                                       # -> os: (the gate wants hrev 60000+, x86_64)
+    ssh renku-test "pkgman uninstall -y $APP_CMD" 2>&1 | tail -1    # "not installed" is fine
     # One name per uninstall: given several, pkgman refuses them all if any isn't installed
     # (an old package name in HPKG_REPLACES, say), and the old package stays.
-    scp $D/$F haiku-b6-test:/tmp/ && ssh haiku-b6-test "pkgman install -y /tmp/$F" 2>&1 | tail -3
-    ssh haiku-b6-test "ls /boot/system/packages | grep '^$APP_CMD-'"   # install: must show $F
-    ssh haiku-b6-test "sha256sum /boot/system/packages/$F"             # install: must equal $D/$F's
+    scp $D/$F renku-test:/tmp/ && ssh renku-test "pkgman install -y /tmp/$F" 2>&1 | tail -3
+    ssh renku-test "ls /boot/system/packages | grep '^$APP_CMD-'"   # install: must show $F
+    ssh renku-test "sha256sum /boot/system/packages/$F"             # install: must equal $D/$F's
     # The name alone isn't proof: installing a rebuilt package of the same version over one
     # still installed changes nothing, and the test then runs the old build.
-    ssh haiku-b6-test "catattr BEOS:APP_SIG /boot/system/$APP_PATH"   # attrs
+    ssh renku-test "catattr BEOS:APP_SIG /boot/system/$APP_PATH"   # attrs
     # fresh state: delete what the test plan names
-    ssh haiku-b6-test "(/boot/system/$APP_PATH > /tmp/app.log 2>&1 &)"; sleep 5
-    DIR=~/VMs/haiku-b6-test sh $P/qemu-vm.sh shot $S/haiku-launch
+    ssh renku-test "(/boot/system/$APP_PATH > /tmp/app.log 2>&1 &)"; sleep 5
+    DIR=~/VMs/renku-test sh $P/qemu-vm.sh shot $S/haiku-launch
     … feature steps …
-    DIR=~/VMs/haiku-b6-test sh $P/qemu-vm.sh key alt-q                 # click the window first
-    ssh haiku-b6-test "ps | grep -v grep | grep -c '/$APP_PATH'"    # quit: 0 (count your own grep out)
-    scp haiku-b6-test:/tmp/app.log $E/haiku-app.log
+    DIR=~/VMs/renku-test sh $P/qemu-vm.sh key alt-q                 # click the window first
+    ssh renku-test "ps | grep -v grep | grep -c '/$APP_PATH'"    # quit: 0 (count your own grep out)
+    scp renku-test:/tmp/app.log $E/haiku-app.log
 
-A GUI app started over SSH appears on the Haiku desktop. **Wake the screen first:** after a
+A GUI app started over SSH appears on the Renku desktop. **Wake the screen first:** after a
 few idle minutes Haiku's screen blanker turns the screen black, and the first key or click
 only wakes it (screenshots come out black, the first typed letter is lost). Move the pointer
 (`qemu-vm.sh move`) before launching, and again before typing after any long step. If `pkgman`

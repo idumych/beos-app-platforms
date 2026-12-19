@@ -1,5 +1,5 @@
 #!/bin/sh
-# check-artifact.sh deb|hpkg|appimage FILE [SSH_ALIAS]
+# check-artifact.sh deb|hpkg|appimage FILE [SSH_ALIAS]   (SSH_ALIAS required for hpkg)
 #
 # Static checks on a built package, before any install test. Run from the
 # app's project root: names, version and signature come from haiku-app.env.
@@ -7,11 +7,13 @@
 # "CHECKS PASSED n" or "CHECKS FAILED n of m". Exit status 1 on any failure.
 #
 #   deb       on the host (dpkg-deb, objdump)
-#   hpkg      needs a Haiku guest: SSH_ALIAS (default haiku-b6-test); the
+#   hpkg      needs a Renku OS x86_64 guest: SSH_ALIAS, your own VM (no
+#             default: a shared name may be another session's VM); the
 #             file is copied to /tmp there and read with Haiku's `package`
 #   appimage  on the host; extracts into a temp dir
 set -u
-KIND=$1 FILE=$2 ALIAS=${3:-haiku-b6-test}
+KIND=$1 FILE=$2 ALIAS=${3:-}
+[ "$KIND" != hpkg ] || [ -n "$ALIAS" ] || { echo "check-artifact: hpkg needs your Renku VM's SSH alias as the third argument" >&2; exit 2; }
 [ -f haiku-app.env ] || { echo "check-artifact: run from the project root (no haiku-app.env)" >&2; exit 2; }
 . ./haiku-app.env
 V="$VERSION-$REVISION"
@@ -30,11 +32,18 @@ trap 'rm -rf "$TMP"' EXIT
 case "$KIND" in
 deb)
 	chk name "basename '$FILE' | grep -qxE '${APP_CMD}_${V}_(amd64|arm64).deb'" "file name is not ${APP_CMD}_${V}_amd64.deb or _arm64.deb"
-	I=$(dpkg-deb -I "$FILE")
+	if command -v dpkg-deb >/dev/null; then
+		dpkg-deb -x "$FILE" "$TMP/root"
+		dpkg-deb -e "$FILE" "$TMP/ctl"
+	else	# hosts without dpkg (Arch, Fedora): a .deb is an ar archive of two tarballs
+		mkdir -p "$TMP/ar" "$TMP/root" "$TMP/ctl"
+		F=$(realpath "$FILE")
+		(cd "$TMP/ar" && ar x "$F") && tar -xf "$TMP"/ar/data.tar.* -C "$TMP/root" \
+			&& tar -xf "$TMP"/ar/control.tar.* -C "$TMP/ctl"
+	fi
+	I=$(sed 's/^/ /' "$TMP/ctl/control" 2>/dev/null)	# as dpkg-deb -I prints the fields
 	chk version "echo \"\$I\" | grep -qx ' Version: $V'" "control Version is not $V"
 	chk depends-vos "echo \"\$I\" | grep -qE 'Depends: vos \\(>= [0-9]+\\.[0-9]+\\.[0-9]+\\)'" "no vos dependency, or it names a nightly (vos >= 0.7.0+gitN): require the release, vos (>= 0.7.0)"
-	dpkg-deb -x "$FILE" "$TMP/root"
-	dpkg-deb -e "$FILE" "$TMP/ctl"
 	B="$TMP/root/system/apps/$APP_NAME"
 	chk binary-nonempty "test -s '$B'" "/system/apps/$APP_NAME missing or empty"
 	chk binary-elf "head -c4 '$B' | grep -q ELF" "not an ELF file"

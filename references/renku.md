@@ -4,7 +4,8 @@
 
 Renku OS (github.com/RenkuOS/Source) is a fork of Haiku that started in September 2026. For packaging it's still Haiku:
 
-- **Package name and version.** The system package is still called `haiku`, with `HAIKU_VERSION = r1~beta6` (`build/jam/BuildSetup`). A package that `requires { haiku >= r1~beta6 }` installs on both Haiku R1/beta6 and Renku. A binary built on Haiku beta6 ran unchanged on Renku nightly build00055 (hrev60072+253).
+- **Package name and version.** The system package is still called `haiku`, with `HAIKU_VERSION = r1~beta6` (`build/jam/BuildSetup`). A package that `requires { haiku >= r1~beta6 }` installs on Renku, and may also install on Haiku R1/beta6. A binary built on Haiku beta6 ran unchanged on Renku nightly build00055 (hrev60072+253).
+- **The only Haiku-family target.** Since 2026-12-18 the x86_64 `.hpkg` is built and tested on Renku OS x86_64 in QEMU/KVM, and the arm64 one is tested on Renku arm64. Haiku R1/beta6 is no longer a build or test target. The shared release VM is `renku-test` (release-test.md § Test VMs).
 - **Nightlies:** `gh release view nightly -R RenkuOS/Source` (x86_64 and x86_gcc2h ISOs, an arm64 `.img.zst` for QEMU, and each architecture's repository as a `.tar`, each with a `.sha256`). Download into `~/Downloads` and check with `sha256sum -c`. Some nights only the x86_gcc2h ISO is attached, so there may be no x86_64 image until a later build.
 - **Before filing an issue or opening a PR on RenkuOS/Source**, search the open PRs and issues
   for one that covers it (`gh pr list -R RenkuOS/Source --state open --search "<terms>"`, and by
@@ -114,7 +115,7 @@ The ISO is an *anyboot* hybrid image, so converted to VDI it boots as a writable
 
 - **First screen:** "Welcome!", with **Try it out** at about (778,566). It leads to the desktop, logged in, with the Deskbar top-right.
 - **Terminal:** click the Deskbar logo at (955,12), hover Applications (785,226), move left (640,226), go down to Terminal at about (625,707), then click. Screenshot first; positions shift as the menu changes.
-- **Free space:** only a few hundred MB on the image's own partition, so grow the disk first (above). `haiku_devel` was already installed on the Haiku beta6 image; Renku nightlies lack it (§ Build an hpkg).
+- **Free space:** only a few hundred MB on the image's own partition, so grow the disk first (above). Renku nightlies lack `haiku_devel`; install it before building (§ Build an hpkg).
 - **Clock:** the VM clock runs in local time while the host assumes UTC, so tar and make warn "time stamp in the future". Fix with `find . -exec touch {} +`, or rely on `make clean`.
 - **Screen blanker:** if a screenshot is black, move the mouse (`m:move,…`) and take it again.
 
@@ -171,10 +172,12 @@ What makes Haiku's sshd different (the script handles all of it):
 - launch_daemon starts sshd at boot, so no startup script is needed. A sshd that's already running keeps its old config: kill it and run `/bin/sshd` (absolute path required).
 - `ps` prints `name [args] team threads gid uid`, so the team ID is field `NF-3`.
 
-## Build an hpkg in GitHub CI (no VM of your own)
+## Build an hpkg in GitHub CI (no longer used for releases)
 
-`cross-platform-actions/action` runs a Haiku R1/beta6 VM on a GitHub runner; a build plus
-tests and `package create` took about a minute (Sheath, `.github/workflows/haiku.yml`):
+`cross-platform-actions/action` runs a Haiku R1/beta6 VM on a GitHub runner, and has no Renku
+image. Haiku R1/beta6 is no longer a build target (2026-12-18), so release `.hpkg`s are built in
+a Renku x86_64 VM instead (§ Build an hpkg). Kept for reference: a build plus tests and
+`package create` took about a minute (Sheath, `.github/workflows/haiku.yml`):
 
 ```yaml
 - uses: cross-platform-actions/action@v1.6.0
@@ -197,8 +200,8 @@ The job runs as `user` in a copy of the checkout. Packages from HaikuPorts insta
 installed and ran on Renku nightly build00055.
 
 **Header differences:** `tools/haiku-typecheck.sh` checks against Haiku's *current* headers,
-so it misses things beta6 doesn't have: `AboutWindow.h` (BAboutWindow) is not in beta6's
-public headers, but the class is in libbe and `haiku_devel` ships its private header, so
+so it misses things Renku (like Haiku beta6) doesn't have: `AboutWindow.h` (BAboutWindow) is
+not in its public headers, but the class is in libbe and `haiku_devel` ships its private header, so
 use it with a fallback (PowerPlay does):
 
     #if __has_include(<AboutWindow.h>)
@@ -207,20 +210,20 @@ use it with a fallback (PowerPlay does):
     #	include <private/interface/AboutWindow.h>
     #endif
 
-Renku is making the header public (RenkuOS/Source branch `public-about-window`). CI on
-beta6 is the real check.
+Renku is making the header public (RenkuOS/Source branch `public-about-window`). The build in
+the Renku VM is the real check.
 
 **pkgman on Renku** may say "A reboot is necessary to complete the installation process"
 when a dependency updates system packages (e.g. ICU); `shutdown -r` and reconnect.
 
 ## Build an hpkg
 
-The pipeline builds it inside a Haiku R1/beta6 VM with `templates/packaging/build-hpkg.sh`
-(release.md § Build the .hpkg). What that script relies on, if you write or debug one:
+The pipeline builds it inside a Renku OS x86_64 VM (`renku-test`) with
+`templates/packaging/build-hpkg.sh` (release.md § Build the .hpkg). What that script relies on, if you write or debug one:
 
 - **Strip at link time** (`LDFLAGS=-s`): `xres` appends resources after the ELF data, so stripping afterwards removes them.
 - **Tree** relative to `/boot/system`: `apps/<App>`, `bin/<cmd>` → `../apps/<App>`, `data/deskbar/menu/Applications/<App>` → `../../../../apps/<App>`, `documentation/packages/<pkg>/`. Run `mimeset -f` on the binary; `package create` keeps attributes.
-- **`.PackageInfo`:** `provides { <pkg> = <v>  app:<App> = <v>  cmd:<cmd> }` takes no revision; `requires { haiku >= r1~beta6 }` lets it install on Renku too. `licenses` must name a file in `/boot/system/data/licenses`.
+- **`.PackageInfo`:** `provides { <pkg> = <v>  app:<App> = <v>  cmd:<cmd> }` takes no revision; `requires { haiku >= r1~beta6 }` matches Renku's system package (and lets it install on Haiku, untested). `licenses` must name a file in `/boot/system/data/licenses`.
 - **Apps that are HaikuPorts ports** (VLC and other autotools apps with a recipe) are built
   with `haikuporter` from the app's recipe instead. It reuses an old `work-*` directory and then
   skips the patchset: delete it first. After killing a build, its chroot mounts stay: `unmount
@@ -228,7 +231,7 @@ The pipeline builds it inside a Haiku R1/beta6 VM with `templates/packaging/buil
   work on Haiku.
 - `finddir B_USER_NONPACKAGED_DIRECTORY` exists, but there's **no** `B_USER_NONPACKAGED_APPS_DIRECTORY` constant. For a `make install`, append `/apps` yourself.
 
-So far packages have been **built** on Haiku beta6 and **tested** on Renku. Building directly on Renku works (JamesDSP's media add-on, Oct 2026) with one catch:
+Until December 2026 packages were **built** on Haiku beta6 and **tested** on Renku. Now they are built on Renku too, which works (JamesDSP's media add-on, Oct 2026) with one catch:
 
 **`haiku_devel` can lag the nightly.** The Renku image has no system headers or startup
 objects. Install `haiku_devel` from Renku's system repository (§ Renku's repositories) when it
