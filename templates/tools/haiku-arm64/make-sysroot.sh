@@ -1,7 +1,8 @@
 #!/bin/sh
-# make-sysroot.sh — builds what an app needs to be compiled on Linux for Renku OS arm64:
-# the cross toolchain (gcc 13 for aarch64-unknown-haiku), the host tools (package, rc, xres,
-# addattr, bfs_shell) and a sysroot made from Renku's arm64 packages.
+# make-sysroot.sh — builds what an app needs to be compiled on Linux or Renku OS x86_64
+# for Renku OS arm64: the cross toolchain (gcc 13 for aarch64-unknown-haiku), the host
+# tools (package, rc, xres, addattr, bfs_shell; on Renku the system's own) and a sysroot
+# made from Renku's arm64 packages.
 #
 #   sh tools/haiku-arm64/make-sysroot.sh [WORK_DIR]        (default ./.haiku-arm64)
 #   . WORK_DIR/env.sh && make HAIKU_CROSS=1 && sh packaging/build-hpkg-arm64.sh
@@ -9,6 +10,11 @@
 # Runs on an x86_64 Linux host with a C/C++ toolchain, git, curl, flex, bison,
 # texinfo (makeinfo), zlib and zstd headers. Takes about 20 minutes; the result is about
 # 3 GB and can be cached (CI) or kept between releases.
+# On Renku OS x86_64 (on a disk with room, not the ISO's partition), first:
+#   pkgman install haiku_devel gcc flex bison texinfo m4 python3.13
+# Not yet run to the end there: on hrev60072+3596 the build got through binutils and
+# gcc's compilers (xgcc, cc1plus); the last fix (--disable-c++-tools) wasn't run to
+# completion, and the sysroot and an app build are still to try.
 #
 # Where the pieces come from (all Renku, since arm64 builds target Renku OS, not Haiku):
 #  - Renku's arm64 system repository has haiku and haiku_devel: libroot, libbe, libtracker,
@@ -26,6 +32,15 @@ JOBS=$(nproc 2>/dev/null || echo 4)
 REPO=https://renkuos.freemyip.com/repo/arm64
 PORTS=https://renkuos.freemyip.com/repo/renkuosports/arm64
 say() { printf '\n== %s\n' "$*"; }
+ON_RENKU=$( [ "$(uname -s)" = Haiku ] && echo 1 || : )
+if [ -n "$ON_RENKU" ]; then
+	# HaikuPorts' python3.x packages have no plain python3 for configure to find, and
+	# its texinfo's compiled Perl modules don't match Renku's Perl: use the pure-Perl ones
+	[ -n "${HOST_PYTHON:-}" ] || HOST_PYTHON=$(ls /boot/system/bin/python3.[0-9]* 2>/dev/null \
+		| grep -E 'python3\.[0-9]+$' | sort -V | tail -1)
+	[ -n "$HOST_PYTHON" ] || { echo "make-sysroot: pkgman install python3.13" >&2; exit 1; }
+	export HOST_PYTHON TEXINFO_XS=omit
+fi
 
 # 1. Which Renku build the arm64 repository is at (its page lists the packages)
 say "Renku arm64 repository"
@@ -52,6 +67,18 @@ cat > "$WORK/bin/nasm-stub" <<'EOF'
 printf '  elf32 \n  elf64 \n'
 EOF
 chmod +x "$WORK/bin/nasm-stub"
+# On a Renku host, build_cross_tools_gcc4 builds gcc's tools for a made-up host triplet
+# (x86_64-unknown-haiku_buildhost). gcc doesn't know it links executables as shared
+# objects and compiles them with -fno-PIE, so the links fail: -fPIC fixes binutils,
+# --enable-host-shared gcc's own -fno-PIE. gcc's C++ modules server doesn't link
+# libnetwork there, so it is left out (apps don't use modules).
+# shortcut: patched here until RenkuOS/Source carries the fix.
+F="$WORK/haiku/build/scripts/build_cross_tools_gcc4"
+if [ -n "$ON_RENKU" ] && ! grep -q 'disable-c++-tools' "$F"; then
+	git -C "$WORK/haiku" checkout -q -- build/scripts/build_cross_tools_gcc4
+	sed -i 's|^\tbuildHostSpec="--build=$buildhostMachine --host=$buildhostMachine"$|&\n\tccFlags="$ccFlags -fPIC"\n\tcxxFlags="$cxxFlags -fPIC"\n\tgccConfigureArgs="$gccConfigureArgs --enable-host-shared --disable-c++-tools"|' "$F"
+	grep -q 'disable-c++-tools' "$F" || { echo "make-sysroot: couldn't patch $F" >&2; exit 1; }
+fi
 CROSS="$WORK/generated/cross-tools-arm64/bin/aarch64-unknown-haiku-g++"
 if [ ! -x "$CROSS" ]; then
 	say "Cross toolchain (about 15 minutes)"
@@ -64,8 +91,11 @@ elif [ ! -f "$WORK/generated/build/BuildConfig" ]; then
 		--cross-tools-prefix "$WORK/generated/cross-tools-arm64/bin/aarch64-unknown-haiku-" )
 fi
 
-# 4. jam, then Haiku's host tools
+# 4. jam, then Haiku's host tools (on Renku, the system's own: bfs_shell isn't needed there)
 say "Host tools"
+if [ -n "$ON_RENKU" ]; then
+	for t in package rc xres addattr; do ln -sf "/boot/system/bin/$t" "$WORK/bin/$t"; done
+else
 JAM=$(ls "$WORK"/buildtools/jam/bin.*/jam 2>/dev/null | head -1)
 if [ -z "$JAM" ]; then
 	make -C "$WORK/buildtools/jam" -j"$JOBS" > /dev/null
@@ -80,6 +110,7 @@ T=$(find "$WORK/generated/objects" -type d -path '*/release/tools' | head -1)
 for t in package/package rc/rc xres addattr/addattr bfs_shell/bfs_shell; do
 	ln -sf "$T/$t" "$WORK/bin/$(basename "$t")"
 done
+fi
 
 # 5. Packages: haiku and haiku_devel from Renku's system repository, the runtime libraries
 #    libbe links against from Renku's ports repository

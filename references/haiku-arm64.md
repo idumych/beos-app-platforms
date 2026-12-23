@@ -37,7 +37,10 @@ there before cross-building a library yourself.
   `bfs_shell`) from `RenkuOS/Source` with Haiku's buildtools, and a sysroot from Renku's arm64
   `haiku` + `haiku_devel` plus `gcc_syslibs`, `icu74` and `zlib` from Renku's arm64 ports
   repository. Rerun it when Renku's arm64 repository moves to a new build (it checks the
-  version and does nothing otherwise). `env.sh` exports `HAIKU_ARM64`,
+  version and does nothing otherwise). It also runs on Renku OS x86_64, with the system's own
+  `package`, `rc`, `xres` and `addattr` and a patched `build_cross_tools_gcc4`, but hasn't
+  been run to the end there yet: its header lists the `pkgman` prerequisites and how far it
+  got. `env.sh` exports `HAIKU_ARM64`,
   `CC`/`CXX`, `HAIKU_CROSS_CFLAGS` and `HAIKU_CROSS_LDFLAGS`.
 - **Header order:** kit headers with `-I`; the C library's with `-idirafter`, in the order
   **bsd, gnu, posix**. `posix/features.h` is an empty stand-in, and `bsd/features.h` must win to
