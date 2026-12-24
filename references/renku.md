@@ -172,32 +172,34 @@ What makes Haiku's sshd different (the script handles all of it):
 - launch_daemon starts sshd at boot, so no startup script is needed. A sshd that's already running keeps its old config: kill it and run `/bin/sshd` (absolute path required).
 - `ps` prints `name [args] team threads gid uid`, so the team ID is field `NF-3`.
 
-## Build an hpkg in GitHub CI (no longer used for releases)
+## Build an hpkg in GitHub CI
 
-`cross-platform-actions/action` runs a Haiku R1/beta6 VM on a GitHub runner, and has no Renku
-image. Haiku R1/beta6 is no longer a build target (2026-12-18), so release `.hpkg`s are built in
-a Renku x86_64 VM instead (§ Build an hpkg). Kept for reference: a build plus tests and
-`package create` took about a minute (Sheath, `.github/workflows/haiku.yml`):
+`.github/workflows/hpkg.yml` (templates) cross-builds both `.hpkg`s, x86_64 and arm64, on
+`ubuntu-24.04` against Renku's own packages: `tools/haiku-cross/make-sysroot.sh <arch>` builds
+gcc 13 for `<arch>-unknown-haiku` and Haiku's host tools from RenkuOS/Source, and a sysroot
+from Renku's `haiku`, `haiku_devel`, `gcc_syslibs`, `icu74` and `zlib` (x86_64's system
+repository carries the ports too; arm64's are in `renkuosports/arm64`), and
+`packaging/build-hpkg-cross.sh` makes the same package `build-hpkg.sh` makes on Renku (tree,
+`.PackageInfo`, attributes and icon from the host `mimeset --mimedb`). x86_64 needs a real
+`nasm` (Ubuntu's). The toolchain is cached by Renku's build version; a first run takes about
+20 minutes per architecture. The packages are artifacts named after their files
+(`gh run download <run> -n <cmd>-<V>-<R>-x86_64.hpkg`); test those in a Renku VM like a
+VM-built one (`check-artifact.sh`, release-test.md). Traps: haiku-arm64.md § Build.
 
-```yaml
-- uses: cross-platform-actions/action@v1.6.0
-  with:
-    operating_system: haiku
-    version: r1beta6
-    architecture: x86-64
-    memory: 4G
-    cpu_count: 4
-    shell: bash
-    run: |
-      pkgman install -y gcc make haiku_devel pkgconfig <your>_devel
-      sh packaging/build-hpkg.sh
-- uses: actions/upload-artifact@v4
-  with: { name: app-hpkg, path: '*.hpkg' }
-```
+Checked against `build-hpkg.sh` on Renku x86_64 (Space Trader 0.1.0, Dec 2026): the same
+file list and `.PackageInfo`, and the same `BEOS:TYPE`, `BEOS:APP_SIG`, `BEOS:APP_FLAGS`,
+`BEOS:FILE_TYPES` and `BEOS:ICON` values. The host `mimeset` also writes `BEOS:APP_VERSION`
+and empty legacy bitmap icons (`BEOS:M:STD_ICON`, `BEOS:L:STD_ICON`), as on Haiku's own
+build; and the cross-linked binary doesn't list `libgcc_s.so.1` (the native one does). The
+package installed and ran on Renku x86_64.
 
-The job runs as `user` in a copy of the checkout. Packages from HaikuPorts install with
-`pkgman install -y` (e.g. `sword_devel`, which also brings `diatheke`). The same .hpkg
-installed and ran on Renku nightly build00055.
+A new workflow can't be dispatched until it's on the default branch: push it on a branch
+the file's `push:` trigger names first. Libraries the app links against go in
+`HPKG_X86_64_PORTS` (default: `HPKG_BUILD_DEPS` and the runtime package of each `_devel`)
+and `HPKG_ARM64_PORTS` in `haiku-app.env`.
+
+GitHub's own Haiku runner (`cross-platform-actions/action`) runs Haiku R1/beta6, has no Renku
+image and is no longer used: Haiku R1/beta6 isn't a build target (2026-12-18).
 
 **Header differences:** `tools/haiku-typecheck.sh` checks against Haiku's *current* headers,
 so it misses things Renku (like Haiku beta6) doesn't have: `AboutWindow.h` (BAboutWindow) is
@@ -218,8 +220,9 @@ when a dependency updates system packages (e.g. ICU); `shutdown -r` and reconnec
 
 ## Build an hpkg
 
-The pipeline builds it inside a Renku OS x86_64 VM (`renku-test`) with
-`templates/packaging/build-hpkg.sh` (release.md § Build the .hpkg). What that script relies on, if you write or debug one:
+Releases cross-build it in CI (§ Build an hpkg in GitHub CI). Inside a Renku OS x86_64 VM
+(`renku-test`), `templates/packaging/build-hpkg.sh` makes the same package natively
+(release.md § Build the .hpkg). What that script relies on, if you write or debug one:
 
 - **Strip at link time** (`LDFLAGS=-s`): `xres` appends resources after the ELF data, so stripping afterwards removes them.
 - **Tree** relative to `/boot/system`: `apps/<App>`, `bin/<cmd>` → `../apps/<App>`, `data/deskbar/menu/Applications/<App>` → `../../../../apps/<App>`, `documentation/packages/<pkg>/`. Run `mimeset -f` on the binary; `package create` keeps attributes.

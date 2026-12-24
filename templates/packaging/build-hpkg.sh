@@ -4,7 +4,8 @@
 #
 #   sh packaging/build-hpkg.sh        (from the project root, on Renku OS x86_64)
 #
-# Build it on Renku OS x86_64, the system it is tested on. The package
+# Build it on Renku OS x86_64, the system it is tested on (or on Linux in CI with
+# build-hpkg-cross.sh, which makes the same package). The package
 # requires haiku >= r1~beta6 (Renku still names its system package that way),
 # so it may also install on Haiku, but it isn't tested there.
 set -eu
@@ -13,6 +14,7 @@ ROOT=$(pwd)
 . ./haiku-app.env
 
 ARCH=$(getarch)
+APP_PATH=${APP_PATH:-apps/$APP_NAME}
 OUT="$ROOT/${APP_CMD}-${VERSION}-${REVISION}-${ARCH}.hpkg"
 
 for tool in rc xres mimeset package getarch; do
@@ -29,14 +31,16 @@ make LDFLAGS="${LDFLAGS:-} -s"
 # 2. Package tree, relative to the install location (/boot/system)
 PKG="$ROOT/obj/hpkg"
 rm -rf "$PKG"
-mkdir -p "$PKG/apps" "$PKG/bin" "$PKG/data/deskbar/menu/Applications" \
+mkdir -p "$PKG/$(dirname "$APP_PATH")" "$PKG/bin" "$PKG/data/deskbar/menu/Applications" \
 	"$PKG/documentation/packages/$APP_CMD"
-cp "$APP_NAME" "$PKG/apps/$APP_NAME"
-mimeset -f "$PKG/apps/$APP_NAME"
-ln -s "../apps/$APP_NAME" "$PKG/bin/$APP_CMD"
-ln -s "../../../../apps/$APP_NAME" \
+cp "$APP_NAME" "$PKG/$APP_PATH"
+mimeset -f "$PKG/$APP_PATH"
+ln -s "../$APP_PATH" "$PKG/bin/$APP_CMD"
+ln -s "../../../../$APP_PATH" \
 	"$PKG/data/deskbar/menu/Applications/${DESKBAR_NAME:-$APP_NAME}"
-cp README.md LICENSE "$PKG/documentation/packages/$APP_CMD/" 2>/dev/null || :
+for f in README.md LICENSE COPYING; do
+	[ ! -f "$f" ] || cp "$f" "$PKG/documentation/packages/$APP_CMD/"
+done
 
 # 3. .PackageInfo
 DESC=$(sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e '2,$s/^/\t/' "$DESCRIPTION_FILE")

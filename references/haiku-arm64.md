@@ -28,20 +28,28 @@ there before cross-building a library yourself.
 
 ## Build
 
-    sh tools/haiku-arm64/make-sysroot.sh ~/.cache/haiku-arm64   # once, ~20 min, ~3 GB; cache it
+In CI, `.github/workflows/hpkg.yml` builds this package and the x86_64 one (§ CI below).
+By hand:
+
+    sh tools/haiku-cross/make-sysroot.sh arm64 ~/.cache/haiku-arm64   # once, ~20 min; cache it
     . ~/.cache/haiku-arm64/env.sh
     sh tools/haiku-arm64/build-deps.sh                          # only if the app needs HaikuPorts libraries
-    sh packaging/build-hpkg-arm64.sh
+    sh packaging/build-hpkg-cross.sh
+
+`tools/haiku-arm64/make-sysroot.sh` and `packaging/build-hpkg-arm64.sh` are wrappers kept for
+apps onboarded earlier.
 
 - `make-sysroot.sh` builds the cross gcc and the host tools (`package`, `rc`, `xres`, `addattr`,
-  `bfs_shell`) from `RenkuOS/Source` with Haiku's buildtools, and a sysroot from Renku's arm64
+  `mimeset`, `bfs_shell`) from `RenkuOS/Source` with Haiku's buildtools, and a sysroot from Renku's arm64
   `haiku` + `haiku_devel` plus `gcc_syslibs`, `icu74` and `zlib` from Renku's arm64 ports
   repository. Rerun it when Renku's arm64 repository moves to a new build (it checks the
-  version and does nothing otherwise). It also runs on Renku OS x86_64, with the system's own
+  version and only refreshes the sysroot otherwise). It also runs on Renku OS x86_64, with the system's own
   `package`, `rc`, `xres` and `addattr` and a patched `build_cross_tools_gcc4`, but hasn't
   been run to the end there yet: its header lists the `pkgman` prerequisites and how far it
-  got. `env.sh` exports `HAIKU_ARM64`,
-  `CC`/`CXX`, `HAIKU_CROSS_CFLAGS` and `HAIKU_CROSS_LDFLAGS`.
+  got. `env.sh` exports `HAIKU_CROSS_ARCH`, `HAIKU_CROSS_DIR`, `HAIKU_CROSS_SYSROOT` (and for
+  arm64 the older `HAIKU_ARM64*` names), `CC`/`CXX`, `HAIKU_CROSS_CFLAGS` and
+  `HAIKU_CROSS_LDFLAGS`. The Makefile's `HAIKU_CROSS` branch must add `HAIKU_CROSS_CFLAGS` to
+  `CFLAGS` too if the app has C files, and must not run the host `mimeset` on the binary.
 - **Header order:** kit headers with `-I`; the C library's with `-idirafter`, in the order
   **bsd, gnu, posix**. `posix/features.h` is an empty stand-in, and `bsd/features.h` must win to
   define `_DEFAULT_SOURCE`, or `NI_MAXHOST`, `h_errno` and friends are missing. They go after
@@ -74,10 +82,19 @@ there before cross-building a library yourself.
   - Then cross-build twice, as the recipe does: `TD_E2E_ONLY=OFF`, then `ON`.
   - The toolchain file needs `CMAKE_SHARED_LINKER_FLAGS_INIT` as well as the EXE one, or
     `libtdjson.so` can't find `crti.o`.
-- Don't run the host `mimeset` on arm64 binaries: it doesn't recognise them and writes
-  `BEOS:TYPE` = `application/octet-stream`. `build-hpkg-arm64.sh` writes `BEOS:TYPE` and
-  `BEOS:APP_SIG` with the host `addattr` (`package list -a` shows them). It runs `make clean`
-  at the end: arm64 objects left in `obj/` break a later `make test`.
+- **The host `mimeset` needs `--mimedb`:** without it it can't tell an executable and writes
+  `BEOS:TYPE` = `application/octet-stream` (or fails, "Operation not supported").
+  `build-hpkg-cross.sh` runs `mimeset -f --mimedb $HAIKU_CROSS_SYSROOT/data/mime_db`, as Haiku's
+  own build does, which writes the same attributes as on Renku: `BEOS:TYPE`, `BEOS:APP_SIG`,
+  `BEOS:APP_FLAGS`, `BEOS:APP_VERSION`, `BEOS:FILE_TYPES` and the icons (`package list -a`
+  shows them). It runs `make clean` at the end: cross-built objects left in `obj/` break a
+  later `make test`.
+- **The host tools keep attributes outside the files:** each file gets an ID in an xattr and
+  its attributes live under `generated/attributes`. Copying the sysroot with a tool that drops
+  xattrs (`actions/cache`'s tar) loses the MIME database's types, so CI caches the toolchain,
+  not the sysroot. `package create` checks licences against `haiku/data/system/data/licenses`
+  in the source tree (a path compiled in); without the sources `make-sysroot.sh` links the
+  sysroot's list there.
 - Check the binaries are aarch64 (ELF byte 18 = `b7`) and `readelf -d` lists only Haiku
   libraries (libbe, libtracker, libtranslation, libnetwork, libstdc++.so.6, libroot).
 - With `/tmp` full, gcc fails with "error writing to /tmp/cc….s": export `TMPDIR`.
@@ -102,8 +119,8 @@ What carries over to any large autoconf/mach build:
   `PATH` by its real folder, not a symlink elsewhere, or the build's virtualenv can't find its
   standard library.
 - **Packaging can't run target binaries:** skip the startup-cache precompilation
-  (`make … package MOZ_DISABLE_PRECOMPILED_STARTUPCACHE=1`), and write `BEOS:TYPE`/`BEOS:APP_SIG`
-  with the host `addattr` (no `mimeset` for arm64, as above).
+  (`make … package MOZ_DISABLE_PRECOMPILED_STARTUPCACHE=1`), and set the attributes with the
+  host `mimeset --mimedb` (above) or write `BEOS:TYPE`/`BEOS:APP_SIG` with the host `addattr`.
 - `unset CC CXX` after sourcing `env.sh` when the build's own configuration sets them.
 
 ## Test (QEMU; VirtualBox can't run arm64 guests on x86)

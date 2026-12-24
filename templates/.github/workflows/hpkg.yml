@@ -1,0 +1,84 @@
+name: hpkg
+
+# The Renku OS .hpkgs, x86_64 and arm64, cross-built on Ubuntu 24.04 against Renku's own
+# packages (tools/haiku-cross/make-sysroot.sh, packaging/build-hpkg-cross.sh): the same
+# package build-hpkg.sh makes on Renku. GitHub's Haiku runner is R1/beta6, which is no longer
+# a target, so it isn't used. The toolchain is cached by Renku's build version
+# (about 20 minutes per architecture without the cache). The packages are uploaded
+# as artifacts only: the release attaches the tested files (release.md), so a tag never
+# uploads anything here. Run it by hand before a release:
+#   gh workflow run hpkg.yml --ref <branch>
+on:
+  workflow_dispatch:
+  push:
+    # A workflow can be dispatched only once it is on the default branch, so a branch
+    # that adds it (onboarding) runs it by pushing to a ci-* branch instead
+    branches: [main, 'ci-*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  hpkg:
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, arm64]
+    runs-on: ubuntu-24.04
+    env:
+      WORK: /home/runner/.cache/haiku-cross-${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Renku build
+        id: renku
+        run: |
+          . ./haiku-app.env
+          V=$(curl -fsSL https://renkuos.freemyip.com/repo/${{ matrix.arch }}/ \
+            | grep -oE 'haiku-r1~[a-z0-9]+_hrev[0-9]+_[0-9]+-1-${{ matrix.arch }}\.hpkg' | head -1 \
+            | sed -E 's/^haiku-(.*)-1-${{ matrix.arch }}\.hpkg$/\1/')
+          [ -n "$V" ] || { echo "can't read Renku's ${{ matrix.arch }} repository" >&2; exit 1; }
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "file=$APP_CMD-$VERSION-$REVISION-${{ matrix.arch }}.hpkg" >> "$GITHUB_OUTPUT"
+          echo "Renku ${{ matrix.arch }}: $V"
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git curl flex bison texinfo m4 gawk \
+            zlib1g-dev libzstd-dev nasm python3
+
+      # The toolchain doesn't depend on Renku's build, so an older cache is restored and
+      # make-sysroot.sh only fetches the new packages. The sysroot itself isn't cached: the
+      # host tools find a file's attributes (the MIME database's, which mimeset reads) by an
+      # ID in an xattr, and the cache's tar drops xattrs. Extracting it takes seconds.
+      - name: Cache toolchain and packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.WORK }}/generated/cross-tools-${{ matrix.arch }}
+            ${{ env.WORK }}/generated/objects
+            ${{ env.WORK }}/bin
+            ${{ env.WORK }}/packages
+          key: haiku-cross-${{ matrix.arch }}-${{ steps.renku.outputs.version }}-${{ hashFiles('tools/haiku-cross/make-sysroot.sh') }}
+          restore-keys: haiku-cross-${{ matrix.arch }}-
+
+      - name: Toolchain and sysroot
+        run: |
+          sh tools/haiku-cross/make-sysroot.sh ${{ matrix.arch }} "$WORK"
+          du -sh "$WORK"/generated/cross-tools-* "$WORK"/generated/objects "$WORK"/packages
+
+      - name: Build the package
+        run: |
+          . "$WORK/env.sh"
+          sh packaging/build-hpkg-cross.sh
+          package list -i "${{ steps.renku.outputs.file }}" | tail -n +8
+          package list -a "${{ steps.renku.outputs.file }}"
+          sha256sum "${{ steps.renku.outputs.file }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.renku.outputs.file }}
+          path: ${{ steps.renku.outputs.file }}
+          if-no-files-found: error

@@ -18,8 +18,8 @@ the X Y to click. Either way, take a fresh screenshot before every click.
 
 | Artifact | File in `dist/V/` | Built where |
 |---|---|---|
-| Renku OS x86_64 (may install on Haiku; not tested there) | `<APP_CMD>-<V>-<REVISION>-x86_64.hpkg` | inside the `renku-test` VM (Renku OS x86_64) |
-| Renku OS arm64 (nightly) | `<APP_CMD>-<V>-<REVISION>-arm64.hpkg` | cross-built on Linux against Renku's arm64 packages (haiku-arm64.md) |
+| Renku OS x86_64 (may install on Haiku; not tested there) | `<APP_CMD>-<V>-<REVISION>-x86_64.hpkg` | GitHub Actions, `hpkg.yml`: cross-built on Ubuntu 24.04 against Renku's x86_64 packages (renku.md § Build an hpkg in GitHub CI); or inside the `renku-test` VM |
+| Renku OS arm64 (nightly) | `<APP_CMD>-<V>-<REVISION>-arm64.hpkg` | GitHub Actions, `hpkg.yml`: cross-built against Renku's arm64 packages (haiku-arm64.md) |
 | VitruvianOS | `<APP_CMD>_<V>-<REVISION>_amd64.deb`, `_arm64.deb` | GitHub Actions, `deb.yml` (debian:trixie, one job per arch) |
 | Linux | `<APP_NAME>-<V>-x86_64.AppImage`, `-aarch64.AppImage` | GitHub Actions, `appimage.yml` (Ubuntu 24.04, Hokku, one job per arch; each starts its AppImage under X11 and Wayland) |
 
@@ -63,7 +63,7 @@ report "not found" for your runs.
    gaps like `AboutWindow.h` only show in the VM build). Optional V\OS link check if an SDK
    exists on the host: `( . <sdk>/env.sh && make clean && make )`, then delete the result.
 3. **VMs:** `renku-test` and `vos-test` answer over SSH (release-test.md § Test VMs).
-4. **Push and CI** for HEAD (§ CI below). Build the .hpkg meanwhile.
+4. **Push and CI** for HEAD (§ CI below), `hpkg.yml` included.
 5. **README screenshots** from this release candidate: one per platform (Haiku/Renku,
    VitruvianOS, Linux; the CI Wayland smoke shot counts for Linux), each showing a real feature
    with real content, cropped to the window (`magick shot.png -crop WxH+X+Y +repage`), pointer
@@ -87,21 +87,29 @@ report "not found" for your runs.
     and check the README's download box opens the new release (fix and push the README if
     anything changed, e.g. a platform dropped at the last minute).
 
-## Build the .hpkg (inside renku-test)
+## Build the .hpkg (CI, or inside renku-test)
 
-The x86_64 `.hpkg` is built and tested on Renku OS x86_64. Haiku R1/beta6 is no longer a build
+`hpkg.yml` builds both `.hpkg`s in CI (renku.md § Build an hpkg in GitHub CI):
+
+    gh workflow run hpkg.yml --ref "$BRANCH"; RUN=$(gh run list -w hpkg.yml -b "$BRANCH" -L1 --json databaseId -q '.[0].databaseId')
+    gh run watch "$RUN" --exit-status
+    for a in x86_64 arm64; do gh run download "$RUN" -n ${APP_CMD}-${V}-${REVISION}-$a.hpkg -D $D/; done
+    $P/check-artifact.sh hpkg $D/${APP_CMD}-${V}-${REVISION}-x86_64.hpkg renku-test
+
+Either way the x86_64 package is tested on Renku OS x86_64. To build it natively instead: Haiku R1/beta6 is no longer a build
 or test target (2026-12-18). `renku-test` needs `gcc`, `make` and `haiku_devel` for its build
 (renku.md § Build an hpkg, for when `haiku_devel` lags the image).
 
     ssh renku-test "pkgman install -y $HPKG_BUILD_DEPS" | tail -3     # skip if empty
     git archive --prefix=src/ HEAD | ssh renku-test \
       "rm -rf ~/build/$APP_CMD && mkdir -p ~/build/$APP_CMD && tar -x -C ~/build/$APP_CMD \
-       && cd ~/build/$APP_CMD/src && find . -exec touch {} + && sh packaging/build-hpkg.sh" 2>&1 | tail -30
+       && cd ~/build/$APP_CMD/src && find . -type f -exec touch {} + && sh packaging/build-hpkg.sh" 2>&1 | tail -30
     scp renku-test:build/$APP_CMD/src/${APP_CMD}-${V}-${REVISION}-x86_64.hpkg $D/
     $P/check-artifact.sh hpkg $D/${APP_CMD}-${V}-${REVISION}-x86_64.hpkg renku-test
 
 - `git archive HEAD` holds only committed files: a fix missing from the VM build wasn't committed.
-- `find … -exec touch` fixes the guest's clock skew ("time stamp in the future").
+- `find … -exec touch` fixes the guest's clock skew ("time stamp in the future"); `-type f`,
+  or a committed symlink to a host path stops it.
 - Haiku-only compile errors: look in the guest's headers
   (`ssh renku-test grep -rn <Symbol> /boot/system/develop/headers/os`), not your memory.
 - **Name the package after its command.** `check-artifact.sh`'s `bin-link` wants
@@ -116,9 +124,8 @@ or test target (2026-12-18). `renku-test` needs `gcc`, `make` and `haiku_devel` 
   the package from the renamed HEAD.
 - `package create` complaining about a licence: `LICENSE_NAME` isn't a file in
   `/boot/system/data/licenses`.
-- No Renku VM of your own? Make one (renku.md § Make a test VM). Don't build in GitHub CI: its
-  Haiku runner is R1/beta6 (renku.md § Build an hpkg in GitHub CI). The gate wants the test on
-  Renku OS x86_64.
+- No Renku VM of your own? Make one (renku.md § Make a test VM). In CI, build with `hpkg.yml`,
+  never GitHub's Haiku runner: it is R1/beta6. The gate wants the test on Renku OS x86_64.
 - **renku-test full?** Give it a second volume, `/Data`, with gigabytes free, and build there
   (`git archive … | ssh renku-test 'tar x -C /Data/<app>'`) and set `TMPDIR=/Data/<app>/tmp`
   for `make` and `package create` too, or gcc's temporary files fill `/boot` ("No space left
