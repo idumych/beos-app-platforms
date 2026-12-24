@@ -40,7 +40,8 @@ rm -rf "$BUILD"
 mkdir -p "$PKG/DEBIAN" "$PKG/system/apps" "$PKG/system/data/deskbar/menu/Applications" \
 	"$PKG/usr/bin" "$PKG/usr/share/$APP_CMD" "$PKG/usr/share/doc/$APP_CMD"
 install -m 0755 "$APP_NAME" "$PKG/system/apps/$APP_NAME"
-ln -s "/system/apps/$APP_NAME" "$PKG/system/data/deskbar/menu/Applications/$APP_NAME"
+# the Deskbar entry as on Renku (DESKBAR_NAME, e.g. "Space Trader" for SpaceTrader)
+ln -s "/system/apps/$APP_NAME" "$PKG/system/data/deskbar/menu/Applications/${DESKBAR_NAME:-$APP_NAME}"
 ln -s "/system/apps/$APP_NAME" "$PKG/usr/bin/$APP_CMD"
 
 # 3. Attributes. dpkg drops xattrs, so they ship on an EMPTY placeholder in a
@@ -62,7 +63,9 @@ tar --xattrs --xattrs-include='user.*' --owner=0 --group=0 --numeric-owner \
 	-C "$STAGE" "./system/apps/$APP_NAME"
 
 # 4. Docs
-cp LICENSE "$PKG/usr/share/doc/$APP_CMD/copyright"
+LICENSE_FILE=$(ls LICENSE LICENSE.md COPYING 2>/dev/null | head -1)
+[ -n "$LICENSE_FILE" ] || { echo "build-deb: no LICENSE or COPYING file" >&2; exit 1; }
+cp "$LICENSE_FILE" "$PKG/usr/share/doc/$APP_CMD/copyright"
 gzip -9n -c packaging/debian/changelog > "$PKG/usr/share/doc/$APP_CMD/changelog.Debian.gz"
 [ ! -f README.md ] || gzip -9n -c README.md > "$PKG/usr/share/doc/$APP_CMD/README.md.gz"
 

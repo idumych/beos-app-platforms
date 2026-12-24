@@ -281,6 +281,9 @@ fails partway, don't delete or recreate anything: report the state and ask.
 - **Code changes during a release need the human's go-ahead.** A fix slipped in after the
   artifacts were tested ("the save bug, quickly") was broken, invalidated the evidence, and
   angered the user mid-release. Note the bug, ship what was tested or ask.
+- **A new workflow can't be dispatched from a branch** (`gh workflow run` says "not found on
+  the default branch") until it is on the default branch. The templates also run on pushes
+  to `ci-*` branches, so onboard on a branch named `ci-<something>` and push to run them.
 - On the slower arm64 runner, a window mapped while Openbox was still starting stayed unmapped.
   Start the app only once the WM answers EWMH queries (`xdotool get_desktop`); `x11-smoke.sh`
   does, and do the same when you start Xvfb + Openbox by hand.

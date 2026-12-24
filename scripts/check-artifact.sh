@@ -48,7 +48,8 @@ deb)
 	chk binary-nonempty "test -s '$B'" "/system/apps/$APP_NAME missing or empty"
 	chk binary-elf "head -c4 '$B' | grep -q ELF" "not an ELF file"
 	chk signature "strings -a '$B' | grep -qF '$APP_SIG'" "app signature resource missing (stripped after xres?)"
-	chk deskbar-link "test -L '$TMP/root/system/data/deskbar/menu/Applications/$APP_NAME'"
+	chk deskbar-link "test -L '$TMP/root/system/data/deskbar/menu/Applications/${DESKBAR_NAME:-$APP_NAME}'" \
+		"no Deskbar entry named '${DESKBAR_NAME:-$APP_NAME}' (DESKBAR_NAME)"
 	chk usr-bin-link "test -L '$TMP/root/usr/bin/$APP_CMD'"
 	chk attrs-tar "test -s '$TMP/root/usr/share/$APP_CMD/apps_attrs.tar'"
 	mkdir -p "$TMP/attrs"

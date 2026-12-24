@@ -130,7 +130,9 @@ for f in ${APPIMAGE_FONTS_EXTRA:-}; do
 	cp "$src" "$APPDIR/usr/share/fonts/noto/"
 done
 cp packaging/appimage/fonts.conf "$APPDIR/etc/fonts/fonts.conf"
-cp LICENSE "$DOC/LICENSE"
+LICENSE_FILE=$(ls LICENSE LICENSE.md COPYING 2>/dev/null | head -1)
+[ -n "$LICENSE_FILE" ] || { echo "build-appimage: no LICENSE or COPYING file" >&2; exit 1; }
+cp "$LICENSE_FILE" "$DOC/$(basename "$LICENSE_FILE")"
 cp "$WORK/src/License.md" "$DOC/COSMOE-LICENSE.md" 2>/dev/null \
 	|| curl -fsSL "https://raw.githubusercontent.com/$COSMOE_REPO/$COSMOE_TAG/License.md" \
 		-o "$DOC/COSMOE-LICENSE.md"
