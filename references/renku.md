@@ -11,7 +11,7 @@ Renku OS (github.com/RenkuOS/Source) is a fork of Haiku that started in Septembe
   for one that covers it (`gh pr list -R RenkuOS/Source --state open --search "<terms>"`, and by
   the files it touches); build on or comment on that instead (a maintainer asked for this after
   duplicates, Dec 2026).
-- **Policy:** `AGENTS.md` in RenkuOS/Source, plus `RenkuOS/PlanAndGovernance` (CONTRIBUTING, REVIEW, DECISIONS). Machine-assisted work is allowed. Pull requests need a short human-style summary, a "How this was tested" section and a DCO `Signed-off-by`. Issues go to RenkuOS/Source. Renku has its own package repository ("Spritz Depot"); see its open issues for the submission process.
+- **Policy:** `AGENTS.md` in RenkuOS/Source, plus `RenkuOS/PlanAndGovernance` (CONTRIBUTING, REVIEW, DECISIONS). Machine-assisted work is allowed. Pull requests need a short human-style summary, a "How this was tested" section and a DCO `Signed-off-by`; commits carry `Assisted-by: <model>` and no `Co-Authored-By:` or session link (SKILL.md rules). Issues go to RenkuOS/Source. Renku has its own package repository ("Spritz Depot"); see its open issues for the submission process.
 
 ## Renku's repositories (Renku OS only)
 
